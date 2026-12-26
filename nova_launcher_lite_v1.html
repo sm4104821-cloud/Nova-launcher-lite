@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#100b20">
+<title>NOVA Launcher Lite</title>
+<style>
+:root{--bg:#100b20;--panel:#1b1430;--panel2:#251a40;--purple:#9b5cff;--light:#d9c4ff;--muted:#a99bbd;--text:#f7f1ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 80% 0%,#38205d 0,#100b20 48%);color:var(--text);font-family:Arial,sans-serif;min-height:100vh}
+header{padding:22px 18px 12px;display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:22px;font-weight:900;letter-spacing:2px}.brand span{color:var(--purple)}
+.tag{font-size:11px;color:var(--light);border:1px solid #7146a8;padding:6px 9px;border-radius:20px}
+main{max-width:720px;margin:auto;padding:10px 16px 34px}
+.hero{background:linear-gradient(135deg,#38205e,#1b1430 65%);border:1px solid #583b7c;border-radius:22px;padding:22px 18px;overflow:hidden;position:relative}
+.hero:after{content:"✦";position:absolute;right:20px;top:8px;font-size:90px;color:#ffffff12}
+.eyebrow{color:var(--light);font-size:11px;letter-spacing:2px;font-weight:bold}
+h1{font-size:29px;margin:9px 0 6px}.sub{color:#c6b8d7;font-size:13px;line-height:1.5;margin:0 0 18px}
+button,select,input{font:inherit}
+.primary{border:0;background:linear-gradient(90deg,#a65cff,#7442d6);color:white;font-weight:bold;padding:14px 18px;border-radius:12px;width:100%;cursor:pointer;box-shadow:0 7px 22px #7c42cf44}
+.note{font-size:11px;color:#c6b8d7;margin-top:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.card{background:var(--panel);border:1px solid #35264c;border-radius:16px;padding:15px}
+.card h2{font-size:14px;margin:0 0 12px}.muted{font-size:12px;color:var(--muted);line-height:1.5}
+.field{width:100%;padding:11px;border-radius:10px;border:1px solid #49365f;background:#120d20;color:white;margin-top:7px}
+.smallbtn{margin-top:9px;background:#302047;color:var(--light);border:1px solid #62428b;padding:9px 11px;border-radius:9px;width:100%;cursor:pointer}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:9px 0}
+.switch{accent-color:#a65cff;width:18px;height:18px}
+.status{display:inline-block;border-radius:20px;background:#302047;color:#d8c1ff;padding:5px 9px;font-size:10px}
+footer{text-align:center;color:#847694;font-size:11px;padding:20px 10px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#302047;border:1px solid #7950a8;padding:12px 16px;border-radius:12px;font-size:12px;display:none;max-width:90%;text-align:center}
+@media(max-width:420px){h1{font-size:25px}.grid{grid-template-columns:1fr}.hero{padding:19px 15px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">NOVA<span>.</span></div>
+  <div class="tag">LITE • v1.0 CONCEPT</div>
+</header>
+<main>
+  <section class="hero">
+    <div class="eyebrow">MINECRAFT JAVA EDITION</div>
+    <h1>Your world. Your adventure.</h1>
+    <p class="sub">A lightweight launcher interface concept for Android. Choose a version and set up your preferences.</p>
+    <button class="primary" onclick="launch()">▶ &nbsp; LAUNCH GAME</button>
+    <div class="note">Prototype only — game engine is not connected yet.</div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Account</h2>
+      <span class="status">LOCAL PROFILE</span>
+      <input class="field" id="username" maxlength="16" placeholder="Enter player name">
+      <button class="smallbtn" onclick="saveName()">Save profile</button>
+      <p class="muted">A local profile label for this prototype. It does not sign in to Minecraft services.</p>
+    </section>
+
+    <section class="card">
+      <h2>Game version</h2>
+      <select class="field" id="version">
+        <option>1.20.1</option><option>1.21.1</option><option>1.21.4</option>
+        <option>1.21.10</option><option>Latest available (later)</option>
+      </select>
+      <p class="muted">Version selection is a visual setting for now. No game files are downloaded.</p>
+    </section>
+
+    <section class="card">
+      <h2>Performance</h2>
+      <div class="row"><span class="muted">Low graphics preset</span><input class="switch" type="checkbox" checked></div>
+      <div class="row"><span class="muted">Reduce animations</span><input class="switch" type="checkbox" checked></div>
+      <div class="row"><span class="muted">Lightweight interface</span><span class="status">ON</span></div>
+      <p class="muted">These switches are interface preferences; they do not change Minecraft performance yet.</p>
+    </section>
+
+    <section class="card">
+      <h2>Mod loader</h2>
+      <select class="field" id="loader">
+        <option>Vanilla</option><option>Fabric (planned)</option><option>Forge (planned)</option>
+      </select>
+      <p class="muted">Mod-loader installation is not implemented in this prototype.</p>
+    </section>
+  </div>
+  <footer>NOVA Launcher Lite • Independent concept project<br>Minecraft is a trademark of Mojang Studios.</footer>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+function message(t){
+ const el=document.getElementById('toast');el.textContent=t;el.style.display='block';
+ clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display='none',3000);
+}
+function launch(){message('Game engine not connected yet. This is the NOVA interface prototype.');}
+function saveName(){
+ const name=document.getElementById('username').value.trim();
+ if(!name){message('Please enter a player name first.');return;}
+ localStorage.setItem('novaPlayerName',name);
+ message('Local profile label saved: '+name);
+}
+document.getElementById('username').value=localStorage.getItem('novaPlayerName')||'';
+</script>
+</body>
+</html>
