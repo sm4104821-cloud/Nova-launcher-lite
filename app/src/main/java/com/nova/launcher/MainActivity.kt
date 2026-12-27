@@ -19,8 +19,24 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private val versionCatalog = MinecraftVersionCatalog()
     private val javaRuntimeManager by lazy { JavaRuntimeManager(this) }
+    private val performanceSettings by lazy { PerformanceSettings(this) }
 
     private inner class NovaBridge {
+        @JavascriptInterface
+        fun getPerformanceSettings() {
+            val settings = performanceSettings.read()
+            runOnUiThread { webView.evaluateJavascript("window.NOVA && window.NOVA.onPerformanceSettings($settings);", null) }
+        }
+
+        @JavascriptInterface
+        fun savePerformanceSettings(json: String) {
+            val saved = runCatching { performanceSettings.save(org.json.JSONObject(json)) }
+            runOnUiThread {
+                val response = saved.getOrElse { org.json.JSONObject().put("error", it.message ?: "Invalid settings") }
+                webView.evaluateJavascript("window.NOVA && window.NOVA.onPerformanceSettings($response);", null)
+            }
+        }
+
         @JavascriptInterface
         fun getRuntimeInfo() {
             val abi = javaRuntimeManager.supportedAbi() ?: "unsupported"
