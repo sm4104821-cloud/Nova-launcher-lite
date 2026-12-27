@@ -124,7 +124,10 @@ small{color:#a69bb8}
   <select id="renderer"><option value="auto">Auto detect</option><option value="opengles">OpenGL ES</option><option value="vulkan">Vulkan (if supported)</option></select>
   <div class="row"><label for="vsync">VSync</label><input id="vsync" type="checkbox" style="width:auto"></div>
   <button id="savePerformance">SAVE PERFORMANCE SETTINGS</button>
-  <small class="note">Abhi settings save hoti hain. Minecraft renderer connect hone ke baad hi inka gameplay par actual effect hoga. Renderer compatibility check ke bina force nahi hoga.</small>
+  <button class="secondary" id="chooseGameFolder">SELECT MINECRAFT GAME FOLDER</button>
+  <small id="gameFolderStatus" class="note">Minecraft ka .minecraft folder select karo (jisme options.txt ho).</small>
+  <button id="applyPerformance">APPLY TO MINECRAFT OPTIONS.TXT</button>
+  <small class="note">Render distance, FPS cap, graphics preset aur VSync options.txt mein apply honge. Resolution scale aur renderer selection vanilla Minecraft options.txt se control nahi hote; unke liye compatible game renderer integration zaroori hai. Game restart karo.</small>
  </div>
  <div class="card">
   <span class="tag">ACCOUNT LOGIN</span>
@@ -313,6 +316,15 @@ document.getElementById("savePerformance").addEventListener("click", () => {
     window.NOVA_ANDROID.savePerformanceSettings(JSON.stringify(settings));
   } else { localStorage.setItem("novaPerformance",JSON.stringify(settings)); document.getElementById("performanceStatus").textContent="Saved in browser preview only."; }
 });
+document.getElementById("chooseGameFolder").addEventListener("click", () => {
+  if (!window.NOVA_ANDROID) { document.getElementById("gameFolderStatus").textContent="Folder picker Android app mein available hai."; return; }
+  window.NOVA_ANDROID.chooseGameDirectory();
+});
+document.getElementById("applyPerformance").addEventListener("click", () => {
+  if (!window.NOVA_ANDROID) { document.getElementById("performanceStatus").textContent="Apply sirf Android app mein available hai."; return; }
+  document.getElementById("performanceStatus").textContent="Minecraft options.txt update ho raha hai...";
+  window.NOVA_ANDROID.applyPerformanceSettings(JSON.stringify(readPerformanceForm()));
+});
 
 function installRuntime(version) {
   const status = document.getElementById("runtimeStatus");
@@ -325,6 +337,16 @@ function installRuntime(version) {
 }
 window.NOVA = {
   onPerformanceSettings(settings) { applyPerformanceSettings(settings); },
+  onPerformanceApply(result) {
+    document.getElementById("performanceStatus").textContent =
+      result.success ? result.message + " Applied: " + result.applied.join(", ") + ". Not supported here: " + result.unsupported.join(", ") : "Apply failed: " + result.message;
+  },
+  onGameDirectoryStatus(result) {
+    document.getElementById("gameFolderStatus").textContent = result.selected ? "Minecraft folder permission saved. Ab Apply dabao." : "Minecraft ka .minecraft folder select karo.";
+  },
+  onGameDirectoryError(message) {
+    document.getElementById("gameFolderStatus").textContent = "Folder error: " + message;
+  },
   onRuntimeInfo(info) {
     const installed = Array.isArray(info.installed) ? info.installed : [];
     document.getElementById("runtimeStatus").textContent =
@@ -367,6 +389,7 @@ if (window.NOVA_ANDROID && typeof window.NOVA_ANDROID.loadOfficialVersions === "
   window.NOVA_ANDROID.loadOfficialVersions();
   window.NOVA_ANDROID.getRuntimeInfo();
   window.NOVA_ANDROID.getPerformanceSettings();
+  window.NOVA_ANDROID.getGameDirectoryStatus();
 } else {
   document.getElementById("versionStatus").textContent =
     "Official version list native Android app mein load hogi.";
