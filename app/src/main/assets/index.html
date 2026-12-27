@@ -153,7 +153,7 @@ small{color:#a69bb8}
   <button id="searchMods">SEARCH MODS</button>
   <div id="modSearchStatus" role="status" aria-live="polite"></div>
   <div id="modSearchResults"></div>
-  <small class="note">Files Downloads/NOVA-Mods mein save hongi. Game ke mods folder mein automatic installation abhi pending hai. Mod compatibility aur source check karke hi download karo.</small>
+  <small class="note">Android app mein selected .minecraft/mods folder mein compatible .jar install hogi. Folder permission pehle select karo. Mod compatibility aur source check karke hi download karo.</small>
  </div>
 <div class="card">
   <span class="tag">FABRIC • MODS</span>
@@ -290,7 +290,12 @@ async function downloadModrinthVersion(projectId,version){
   const versions=await response.json(),release=versions.find(v=>Array.isArray(v.files)&&v.files.some(f=>f.primary&&/\.jar$/i.test(f.filename)));
   const file=release&&release.files.find(f=>f.primary&&/\.jar$/i.test(f.filename));
   if(!file||!file.url||!file.url.startsWith("https://cdn.modrinth.com/"))throw new Error("Compatible primary .jar nahi mila.");
-  const link=document.createElement("a");link.href=file.url;link.download=file.filename;link.textContent="Download "+file.filename;link.style.display="block";link.style.marginTop="8px";link.style.color="#c084fc";modSearchResults.prepend(link);link.click();modSearchStatus.textContent="Download request bhej di: "+file.filename;
+  if(window.NOVA_ANDROID && typeof window.NOVA_ANDROID.installModFromUrl==="function"){
+   modSearchStatus.textContent="Minecraft ke mods folder mein install ho raha hai...";
+   window.NOVA_ANDROID.installModFromUrl(file.url,file.filename);
+  }else{
+   const link=document.createElement("a");link.href=file.url;link.download=file.filename;link.textContent="Download "+file.filename;link.style.display="block";link.style.marginTop="8px";link.style.color="#c084fc";modSearchResults.prepend(link);link.click();modSearchStatus.textContent="Android app mein .minecraft folder select karke install karo.";
+  }
  }catch(error){modSearchStatus.textContent="Download failed: "+error.message;}
 }
 document.getElementById("searchMods").addEventListener("click",searchModrinth);
@@ -346,6 +351,9 @@ window.NOVA = {
   },
   onGameDirectoryError(message) {
     document.getElementById("gameFolderStatus").textContent = "Folder error: " + message;
+  },
+  onModInstall(result) {
+    modSearchStatus.textContent = result.success ? result.message : "Mod install failed: " + result.message;
   },
   onRuntimeInfo(info) {
     const installed = Array.isArray(info.installed) ? info.installed : [];
