@@ -104,7 +104,7 @@ class MainActivity : Activity() {
             val safeName = fileName.substringAfterLast('/').take(120)
             if (!url.startsWith("https://cdn.modrinth.com/") ||
                 !safeName.endsWith(".jar", ignoreCase = true) ||
-                safeName.contains("..") || safeName.any { it == '/' || it == '\\\\' }) {
+                safeName.contains("..") || safeName.any { it == '/' || it == '\\' }) {
                 runOnUiThread {
                     webView.evaluateJavascript("window.NOVA && window.NOVA.onModInstall({success:false,message:'Invalid Modrinth file.'});", null)
                 }
