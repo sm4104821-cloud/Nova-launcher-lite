@@ -8,6 +8,7 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
 
@@ -86,12 +87,60 @@ class JavaRuntimeManager(context: Context) {
             val javaBinary = File(staging, "bin/java")
             require(javaBinary.isFile) { "Archive does not contain bin/java at its root" }
             javaBinary.setExecutable(true, false)
+            verifyRuntime(javaBinary, javaMajor, staging)
             if (target.exists()) target.deleteRecursively()
             if (!staging.renameTo(target)) error("Could not finalize Java runtime installation")
             return RuntimeInfo(javaMajor, abi, target)
         } finally {
             archive.delete()
             if (staging.exists()) staging.deleteRecursively()
+        }
+    }
+
+    /**
+     * A runtime is not considered installed merely because its archive contains
+     * bin/java. Execute the binary on-device and verify the reported major
+     * version before promoting the staging directory to the installed path.
+     */
+    private fun verifyRuntime(javaBinary: File, expectedMajor: Int, staging: File) {
+        val outputFile = File(staging, ".nova-java-version.txt")
+        val process = try {
+            ProcessBuilder(javaBinary.absolutePath, "-version")
+                .redirectErrorStream(true)
+                .redirectOutput(outputFile)
+                .start()
+        } catch (error: Exception) {
+            throw IllegalStateException(
+                "Java $expectedMajor was extracted but cannot start on this device: ${error.message ?: error.javaClass.simpleName}",
+                error
+            )
+        }
+
+        try {
+            if (!process.waitFor(15, TimeUnit.SECONDS)) {
+                process.destroyForcibly()
+                throw IllegalStateException("Java $expectedMajor runtime verification timed out")
+            }
+            val output = outputFile.takeIf { it.isFile }
+                ?.readText()
+                .orEmpty()
+            if (process.exitValue() != 0) {
+                throw IllegalStateException(
+                    "Java $expectedMajor runtime failed to start: ${output.trim().ifBlank { "no version output" }}"
+                )
+            }
+
+            val versionPattern = Regex(
+                """version\\s+"?(?:1\\.)?$expectedMajor(?:[.+_\\-""\\s]|$)""",
+                RegexOption.IGNORE_CASE
+            )
+            if (!versionPattern.containsMatchIn(output)) {
+                throw IllegalStateException(
+                    "Runtime version mismatch. Expected Java $expectedMajor, got: ${output.trim().ifBlank { "no version output" }}"
+                )
+            }
+        } finally {
+            outputFile.delete()
         }
     }
 }
