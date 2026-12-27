@@ -50,7 +50,7 @@ button:active{transform:scale(.98)}
  color:#ddd;
 }
 small{color:#a69bb8}
-#message{color:#c084fc;text-align:center;margin-top:15px}
+#message{color:#c084fc;text-align:center;margin-top:15px}\n.mod-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0c0914;border:1px solid #30233f;border-radius:10px;padding:10px;margin-top:8px}\n.mod-item button{width:auto;margin:0;padding:8px 12px;font-size:12px}\n.note{display:block;margin-top:10px;line-height:1.5}
 .footer{text-align:center;color:#776b86;font-size:11px;margin:25px 0}
 </style>
 </head>
@@ -79,6 +79,11 @@ small{color:#a69bb8}
    <option>1.19.4</option>
    <option>1.18.2</option>
   </select>
+  <div class="row"><span>Mod loader</span><small id="loaderStatus">VANILLA</small></div>
+  <select id="loader">
+   <option value="vanilla">Vanilla</option>
+   <option value="fabric">Fabric</option>
+  </select>
   <button onclick="launch()">LAUNCH GAME</button>
   <div id="message"></div>
  </div>
@@ -99,12 +104,15 @@ small{color:#a69bb8}
  </div>
 
  <div class="card">
-  <span class="tag">CUSTOMIZATION</span>
-  <h2>Launcher Features</h2>
-  <div class="row"><span>Fabric Support</span><small>PLANNED</small></div>
-  <div class="row"><span>Forge Support</span><small>PLANNED</small></div>
-  <div class="row"><span>Mods Manager</span><small>PLANNED</small></div>
-  <div class="row"><span>Performance Settings</span><small>COMING SOON</small></div>
+  <span class="tag">FABRIC • MODS</span>
+  <h2>Mod List Manager</h2>
+  <small>Apne installed/planned mods ki list yahan manage karo.</small>
+  <input id="modName" placeholder="Mod name (e.g. Sodium)" maxlength="50">
+  <button id="addMod">ADD TO MOD LIST</button>
+  <div id="modList"></div>
+  <small class="note">Important: Abhi yeh mod list is device par save hoti hai. .jar files download/install karna aur Fabric ke saath Minecraft launch karna native Android game engine aane ke baad hi possible hoga.</small>
+  <div class="row"><span>Fabric installer</span><small>ENGINE PENDING</small></div>
+  <div class="row"><span>Automatic mod download</span><small>ENGINE PENDING</small></div>
  </div>
 
  <div class="footer">NOVA LAUNCHER LITE • MADE FOR MOBILE</div>
@@ -114,6 +122,9 @@ small{color:#a69bb8}
 const usernameInput = document.getElementById("username");
 const accountStatus = document.getElementById("accountStatus");
 const authMessage = document.getElementById("authMessage");
+const loaderSelect = document.getElementById("loader");
+const modNameInput = document.getElementById("modName");
+const modListElement = document.getElementById("modList");
 
 function showAccount() {
   const name = localStorage.getItem("novaUser");
