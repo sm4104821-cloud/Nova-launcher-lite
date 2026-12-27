@@ -50,7 +50,7 @@ button:active{transform:scale(.98)}
  color:#ddd;
 }
 small{color:#a69bb8}
-#message{color:#c084fc;text-align:center;margin-top:15px}\n.mod-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0c0914;border:1px solid #30233f;border-radius:10px;padding:10px;margin-top:8px}\n.mod-item button{width:auto;margin:0;padding:8px 12px;font-size:12px}\n.note{display:block;margin-top:10px;line-height:1.5}
+#message{color:#c084fc;text-align:center;margin-top:15px}\n.mod-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0c0914;border:1px solid #30233f;border-radius:10px;padding:10px;margin-top:8px}\n.mod-item button{width:auto;margin:0;padding:8px 12px;font-size:12px}\n.note{display:block;margin-top:10px;line-height:1.5}\n.mod-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0c0914;border:1px solid #30233f;border-radius:10px;padding:10px;margin-top:8px}\n.mod-item button{width:auto;margin:0;padding:8px 12px;font-size:12px}\n.note{display:block;margin-top:10px;line-height:1.5}
 .footer{text-align:center;color:#776b86;font-size:11px;margin:25px 0}
 </style>
 </head>
@@ -152,11 +152,71 @@ document.getElementById("microsoftLogin").addEventListener("click", () => {
 document.getElementById("elyLogin").addEventListener("click", () => {
   authMessage.textContent = "Ely.by authentication is not configured yet. Provider app details and a secure callback are required.";
 });
+function getMods() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("novaMods") || "[]");
+    return Array.isArray(saved) ? saved.filter(x => typeof x === "string") : [];
+  } catch (error) {
+    return [];
+  }
+}
+function renderMods() {
+  modListElement.replaceChildren();
+  getMods().forEach((name, index) => {
+    const item = document.createElement("div");
+    item.className = "mod-item";
+    const label = document.createElement("span");
+    label.textContent = name;
+    const remove = document.createElement("button");
+    remove.className = "secondary";
+    remove.textContent = "REMOVE";
+    remove.addEventListener("click", () => {
+      const mods = getMods();
+      mods.splice(index, 1);
+      localStorage.setItem("novaMods", JSON.stringify(mods));
+      renderMods();
+    });
+    item.append(label, remove);
+    modListElement.append(item);
+  });
+  if (!modListElement.children.length) {
+    const empty = document.createElement("small");
+    empty.textContent = "Abhi mod list khaali hai.";
+    modListElement.append(empty);
+  }
+}
+document.getElementById("addMod").addEventListener("click", () => {
+  const name = modNameInput.value.trim();
+  if (!name) {
+    modNameInput.focus();
+    return;
+  }
+  const mods = getMods();
+  if (mods.some(x => x.toLowerCase() === name.toLowerCase())) {
+    modNameInput.setCustomValidity("Yeh mod list mein pehle se hai.");
+    modNameInput.reportValidity();
+    return;
+  }
+  modNameInput.setCustomValidity("");
+  mods.push(name);
+  localStorage.setItem("novaMods", JSON.stringify(mods));
+  modNameInput.value = "";
+  renderMods();
+});
+loaderSelect.value = localStorage.getItem("novaLoader") || "vanilla";
+document.getElementById("loaderStatus").textContent =
+  loaderSelect.value === "fabric" ? "FABRIC SELECTED" : "VANILLA";
+loaderSelect.addEventListener("change", () => {
+  document.getElementById("loaderStatus").textContent =
+    loaderSelect.value === "fabric" ? "FABRIC SELECTED" : "VANILLA";
+  localStorage.setItem("novaLoader", loaderSelect.value);
+});
 function launch(){
   document.getElementById("message").textContent =
-    "Java game engine is not connected yet.";
+    "Profile saved. Minecraft Java engine and Fabric runtime are not connected yet.";
 }
 showAccount();
+renderMods();
 </script>
 </body>
 </html>
