@@ -48,23 +48,11 @@ class MinecraftOptionsWriter(private val context: Context) {
             ?.bufferedReader(Charsets.UTF_8)?.use { it.readLines() }
             ?: throw IllegalStateException("options.txt read nahi ho paya.")
 
-        val values = linkedMapOf<String, String>()
-        current.forEach { line ->
-            val split = line.indexOf(':')
-            if (split > 0) values[line.substring(0, split)] = line.substring(split + 1)
-        }
-
-        values["renderDistance"] = settings.optInt("renderDistance", 8).coerceIn(2, 16).toString()
-        values["maxFps"] = settings.optInt("fpsLimit", 60).coerceIn(30, 120).toString()
-        values["graphics"] = settings.optString("graphics", "fast")
-            .takeIf { it in setOf("fast", "fancy", "fabulous") } ?: "fast"
-        values["enableVsync"] = settings.optBoolean("vsync", false).toString()
+        val updatedLines = OptionsTxtMerger.merge(current, settings)
 
         context.contentResolver.openOutputStream(options.uri, "wt")
             ?.bufferedWriter(Charsets.UTF_8)?.use { writer ->
-                values.forEach { (key, value) ->
-                    writer.append(key).append(':').append(value).append('\n')
-                }
+                updatedLines.forEach { line -> writer.append(line).append('\n') }
             } ?: throw IllegalStateException("options.txt write nahi ho paya.")
 
         return JSONObject()
