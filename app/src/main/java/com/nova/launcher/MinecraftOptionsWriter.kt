@@ -3,11 +3,12 @@ package com.nova.launcher
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Applies the vanilla-compatible performance options to an existing Minecraft
- * game directory selected by the user (the directory containing options.txt).
+ * Applies vanilla-compatible performance options to an existing Minecraft
+ * .minecraft directory selected by the user.
  */
 class MinecraftOptionsWriter(private val context: Context) {
     companion object {
@@ -25,17 +26,28 @@ class MinecraftOptionsWriter(private val context: Context) {
 
     fun apply(settings: JSONObject): JSONObject {
         val uri = directoryUri()
-            ?: throw IllegalStateException("Pehle Minecraft game folder select karo.")
-        val root = DocumentFile.fromTreeUri(context, uri)
+            ?: throw IllegalStateException("Pehle apna Minecraft .minecraft folder select karo.")
+
+        val permission = context.contentResolver.persistedUriPermissions
+            .firstOrNull { it.uri == uri && it.isReadPermission && it.isWritePermission }
+            ?: throw IllegalStateException("Minecraft folder ki permission expire ho gayi. Folder dobara select karo.")
+
+        val root = DocumentFile.fromTreeUri(context, permission.uri)
             ?: throw IllegalStateException("Selected folder access nahi ho raha.")
         if (!root.isDirectory) throw IllegalStateException("Selected path folder nahi hai.")
 
+        // Never create an options.txt in an arbitrary folder: it must already be
+        // an existing Minecraft game directory.
         val options = root.findFile("options.txt")
-            ?: root.createFile("text/plain", "options.txt")
-            ?: throw IllegalStateException("options.txt create nahi ho paya.")
+            ?: throw IllegalStateException("Is folder me options.txt nahi mila. Minecraft ka .minecraft folder select karo.")
+        if (!options.isFile || !options.canWrite()) {
+            throw IllegalStateException("options.txt writable nahi hai. Sahi Minecraft folder aur permission check karo.")
+        }
 
         val current = context.contentResolver.openInputStream(options.uri)
-            ?.bufferedReader(Charsets.UTF_8)?.use { it.readLines() } ?: emptyList()
+            ?.bufferedReader(Charsets.UTF_8)?.use { it.readLines() }
+            ?: throw IllegalStateException("options.txt read nahi ho paya.")
+
         val values = linkedMapOf<String, String>()
         current.forEach { line ->
             val split = line.indexOf(':')
@@ -48,16 +60,17 @@ class MinecraftOptionsWriter(private val context: Context) {
             .takeIf { it in setOf("fast", "fancy", "fabulous") } ?: "fast"
         values["enableVsync"] = settings.optBoolean("vsync", false).toString()
 
-        context.contentResolver.openOutputStream(options.uri, "wt")?.bufferedWriter(Charsets.UTF_8)?.use { writer ->
-            values.forEach { (key, value) ->
-                writer.append(key).append(':').append(value).append('\n')
-            }
-        } ?: throw IllegalStateException("options.txt write nahi ho paya.")
+        context.contentResolver.openOutputStream(options.uri, "wt")
+            ?.bufferedWriter(Charsets.UTF_8)?.use { writer ->
+                values.forEach { (key, value) ->
+                    writer.append(key).append(':').append(value).append('\n')
+                }
+            } ?: throw IllegalStateException("options.txt write nahi ho paya.")
 
         return JSONObject()
             .put("success", true)
-            .put("applied", org.json.JSONArray(listOf("renderDistance", "maxFps", "graphics", "enableVsync")))
-            .put("unsupported", org.json.JSONArray(listOf("resolutionScale", "renderer")))
+            .put("applied", JSONArray(listOf("renderDistance", "maxFps", "graphics", "enableVsync")))
+            .put("unsupported", JSONArray(listOf("resolutionScale", "renderer")))
             .put("message", "Minecraft options.txt update ho gaya. Game restart karke settings load karo.")
     }
 }
