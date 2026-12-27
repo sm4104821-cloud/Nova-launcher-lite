@@ -48,7 +48,13 @@ class MinecraftOptionsWriter(private val context: Context) {
             ?.bufferedReader(Charsets.UTF_8)?.use { it.readLines() }
             ?: throw IllegalStateException("options.txt read nahi ho paya.")
 
-        val updatedLines = OptionsTxtMerger.merge(current, settings)
+        val updatedLines = OptionsTxtMerger.merge(
+            current,
+            settings.optInt("renderDistance", 8),
+            settings.optInt("fpsLimit", 60),
+            settings.optString("graphics", "fast"),
+            settings.optBoolean("vsync", false)
+        )
 
         context.contentResolver.openOutputStream(options.uri, "wt")
             ?.bufferedWriter(Charsets.UTF_8)?.use { writer ->
