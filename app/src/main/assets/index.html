@@ -108,6 +108,24 @@ small{color:#a69bb8}
   <div class="row"><span>Java 25</span><button class="secondary" onclick="installRuntime(25)">INSTALL</button></div>
   <small class="note">Runtime app-private storage mein install hota hai. Minecraft launch engine se abhi connect nahi hai.</small>
  </div>
+ <div class="card" id="performanceCard">
+  <span class="tag">FEATURE 7 • PERFORMANCE</span>
+  <h2>Graphics & Performance</h2>
+  <small id="performanceStatus" role="status" aria-live="polite">Settings load ho rahi hain...</small>
+  <label for="resolutionScale">Resolution scale</label>
+  <select id="resolutionScale"><option value="50">50% • Lowest</option><option value="60">60%</option><option value="70">70%</option><option value="80">80%</option><option value="90">90%</option><option value="100">100% • Native</option></select>
+  <label for="renderDistance">Render distance</label>
+  <select id="renderDistance"><option value="2">2 chunks</option><option value="4">4 chunks</option><option value="6">6 chunks</option><option value="8">8 chunks</option><option value="10">10 chunks</option><option value="12">12 chunks</option><option value="16">16 chunks</option></select>
+  <label for="fpsLimit">FPS limit</label>
+  <select id="fpsLimit"><option value="30">30 FPS</option><option value="45">45 FPS</option><option value="60">60 FPS</option><option value="90">90 FPS</option><option value="120">120 FPS</option></select>
+  <label for="graphicsPreset">Graphics preset</label>
+  <select id="graphicsPreset"><option value="fast">Fast</option><option value="fancy">Fancy</option><option value="fabulous">Fabulous</option></select>
+  <label for="renderer">Renderer preference</label>
+  <select id="renderer"><option value="auto">Auto detect</option><option value="opengles">OpenGL ES</option><option value="vulkan">Vulkan (if supported)</option></select>
+  <div class="row"><label for="vsync">VSync</label><input id="vsync" type="checkbox" style="width:auto"></div>
+  <button id="savePerformance">SAVE PERFORMANCE SETTINGS</button>
+  <small class="note">Abhi settings save hoti hain. Minecraft renderer connect hone ke baad hi inka gameplay par actual effect hoga. Renderer compatibility check ke bina force nahi hoga.</small>
+ </div>
  <div class="card">
   <span class="tag">ACCOUNT LOGIN</span>
   <h2>Choose your account</h2>
@@ -275,6 +293,27 @@ async function downloadModrinthVersion(projectId,version){
 document.getElementById("searchMods").addEventListener("click",searchModrinth);
 modSearchInput.addEventListener("keydown",e=>{if(e.key==="Enter")searchModrinth();});
 
+function readPerformanceForm() {
+  return { resolutionScale:Number(document.getElementById("resolutionScale").value), renderDistance:Number(document.getElementById("renderDistance").value), fpsLimit:Number(document.getElementById("fpsLimit").value), graphics:document.getElementById("graphicsPreset").value, renderer:document.getElementById("renderer").value, vsync:document.getElementById("vsync").checked };
+}
+function applyPerformanceSettings(settings) {
+  if (!settings || settings.error) { document.getElementById("performanceStatus").textContent = settings?.error || "Settings unavailable"; return; }
+  document.getElementById("resolutionScale").value=settings.resolutionScale;
+  document.getElementById("renderDistance").value=settings.renderDistance;
+  document.getElementById("fpsLimit").value=settings.fpsLimit;
+  document.getElementById("graphicsPreset").value=settings.graphics;
+  document.getElementById("renderer").value=settings.renderer;
+  document.getElementById("vsync").checked=!!settings.vsync;
+  document.getElementById("performanceStatus").textContent="Settings saved on this device."; 
+}
+document.getElementById("savePerformance").addEventListener("click", () => {
+  const settings=readPerformanceForm();
+  if (window.NOVA_ANDROID && typeof window.NOVA_ANDROID.savePerformanceSettings === "function") {
+    document.getElementById("performanceStatus").textContent="Saving settings...";
+    window.NOVA_ANDROID.savePerformanceSettings(JSON.stringify(settings));
+  } else { localStorage.setItem("novaPerformance",JSON.stringify(settings)); document.getElementById("performanceStatus").textContent="Saved in browser preview only."; }
+});
+
 function installRuntime(version) {
   const status = document.getElementById("runtimeStatus");
   if (!window.NOVA_ANDROID || typeof window.NOVA_ANDROID.installJavaRuntime !== "function") {
@@ -285,6 +324,7 @@ function installRuntime(version) {
   window.NOVA_ANDROID.installJavaRuntime(version);
 }
 window.NOVA = {
+  onPerformanceSettings(settings) { applyPerformanceSettings(settings); },
   onRuntimeInfo(info) {
     const installed = Array.isArray(info.installed) ? info.installed : [];
     document.getElementById("runtimeStatus").textContent =
@@ -326,9 +366,11 @@ window.NOVA = {
 if (window.NOVA_ANDROID && typeof window.NOVA_ANDROID.loadOfficialVersions === "function") {
   window.NOVA_ANDROID.loadOfficialVersions();
   window.NOVA_ANDROID.getRuntimeInfo();
+  window.NOVA_ANDROID.getPerformanceSettings();
 } else {
   document.getElementById("versionStatus").textContent =
     "Official version list native Android app mein load hogi.";
+  try { applyPerformanceSettings(JSON.parse(localStorage.getItem("novaPerformance") || "null")); } catch (e) {}
 }
 
 function launch(){
