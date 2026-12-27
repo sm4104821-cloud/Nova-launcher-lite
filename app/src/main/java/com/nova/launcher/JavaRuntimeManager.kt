@@ -131,7 +131,7 @@ class JavaRuntimeManager(context: Context) {
             }
 
             val versionPattern = Regex(
-                """version\\s+"?(?:1\\.)?$expectedMajor(?:[.+_\\-""\\s]|$)""",
+                """version\s+"?(?:1\.)?$expectedMajor(?:[.+_"\s-]|$)""",
                 RegexOption.IGNORE_CASE
             )
             if (!versionPattern.containsMatchIn(output)) {
