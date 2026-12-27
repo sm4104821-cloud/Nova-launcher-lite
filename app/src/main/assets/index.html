@@ -106,7 +106,18 @@ small{color:#a69bb8}
   <small id="authMessage" role="status" aria-live="polite"></small>
  </div>
 
- <div class="card">
+ 
+ <div class="card" id="modrinthCard">
+  <span class="tag">MODRINTH • FABRIC MODS</span>
+  <h2>Mod Downloader</h2>
+  <small>Modrinth par available Fabric mods search karo. Selected Minecraft version ke compatible mods hi dikhengi.</small>
+  <input id="modSearch" placeholder="Search mods (e.g. Sodium, Lithium)" maxlength="80">
+  <button id="searchMods">SEARCH MODS</button>
+  <div id="modSearchStatus" role="status" aria-live="polite"></div>
+  <div id="modSearchResults"></div>
+  <small class="note">Files Downloads/NOVA-Mods mein save hongi. Game ke mods folder mein automatic installation abhi pending hai. Mod compatibility aur source check karke hi download karo.</small>
+ </div>
+<div class="card">
   <span class="tag">FABRIC • MODS</span>
   <h2>Mod List Manager</h2>
   <small>Apne installed/planned mods ki list yahan manage karo.</small>
@@ -214,6 +225,39 @@ loaderSelect.addEventListener("change", () => {
     loaderSelect.value === "fabric" ? "FABRIC SELECTED" : "VANILLA";
   localStorage.setItem("novaLoader", loaderSelect.value);
 });
+
+const modSearchInput=document.getElementById("modSearch"),modSearchStatus=document.getElementById("modSearchStatus"),modSearchResults=document.getElementById("modSearchResults");
+function addText(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el;}
+async function searchModrinth(){
+ const query=modSearchInput.value.trim(),version=document.getElementById("version").value;
+ if(!query){modSearchStatus.textContent="Pehle mod ka naam likho.";return;}
+ if(document.getElementById("loader").value!=="fabric"){modSearchStatus.textContent="Pehle Fabric select karo.";return;}
+ modSearchResults.replaceChildren();modSearchStatus.textContent="Modrinth par search ho raha hai...";
+ try{
+  const facets=encodeURIComponent(JSON.stringify([["project_type:mod"],["categories:fabric"],["versions:"+version]]));
+  const response=await fetch("https://api.modrinth.com/v2/search?query="+encodeURIComponent(query)+"&facets="+facets+"&limit=12",{headers:{Accept:"application/json"}});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json(),hits=Array.isArray(data.hits)?data.hits:[];
+  if(!hits.length){modSearchStatus.textContent="Is version ke liye matching Fabric mod nahi mila.";return;}
+  modSearchStatus.textContent=hits.length+" matching mods mile.";
+  hits.forEach(project=>{const row=document.createElement("div");row.className="mod-item";const info=document.createElement("div");info.style.flex="1";addText(info,"strong",project.title||project.slug||"Unknown mod");addText(info,"small",(project.description||"").slice(0,180));const btn=document.createElement("button");btn.textContent="GET JAR";btn.addEventListener("click",()=>downloadModrinthVersion(project.project_id,version));row.append(info,btn);modSearchResults.append(row);});
+ }catch(error){modSearchStatus.textContent="Search failed. Internet check karo. "+error.message;}
+}
+async function downloadModrinthVersion(projectId,version){
+ modSearchStatus.textContent="Compatible .jar check ho raha hai...";
+ try{
+  const params="?game_versions="+encodeURIComponent(JSON.stringify([version]))+"&loaders="+encodeURIComponent(JSON.stringify(["fabric"]));
+  const response=await fetch("https://api.modrinth.com/v2/project/"+encodeURIComponent(projectId)+"/version"+params,{headers:{Accept:"application/json"}});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const versions=await response.json(),release=versions.find(v=>Array.isArray(v.files)&&v.files.some(f=>f.primary&&/\.jar$/i.test(f.filename)));
+  const file=release&&release.files.find(f=>f.primary&&/\.jar$/i.test(f.filename));
+  if(!file||!file.url||!file.url.startsWith("https://cdn.modrinth.com/"))throw new Error("Compatible primary .jar nahi mila.");
+  const link=document.createElement("a");link.href=file.url;link.download=file.filename;link.textContent="Download "+file.filename;link.style.display="block";link.style.marginTop="8px";link.style.color="#c084fc";modSearchResults.prepend(link);link.click();modSearchStatus.textContent="Download request bhej di: "+file.filename;
+ }catch(error){modSearchStatus.textContent="Download failed: "+error.message;}
+}
+document.getElementById("searchMods").addEventListener("click",searchModrinth);
+modSearchInput.addEventListener("keydown",e=>{if(e.key==="Enter")searchModrinth();});
+
 function launch(){
   document.getElementById("message").textContent =
     "Profile saved. Minecraft Java engine and Fabric runtime are not connected yet.";
