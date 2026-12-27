@@ -1,0 +1,222 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOVA Launcher Lite</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090711;color:white;
+ font-family:Arial,sans-serif;
+ padding:20px;
+}
+.app{max-width:500px;margin:auto}
+.header{
+ display:flex;align-items:center;gap:12px;
+ padding:18px 0;
+}
+.logo{
+ width:48px;height:48px;border-radius:15px;
+ background:linear-gradient(135deg,#a855f7,#5b21b6);
+ display:grid;place-items:center;
+ font-size:25px;font-weight:bold;
+}
+h1{font-size:24px;margin:0}
+.sub{color:#a69bb8;font-size:12px;margin-top:5px}
+.card{
+ background:#151120;border:1px solid #30233f;
+ border-radius:18px;padding:18px;margin:15px 0;
+}
+.tag{color:#c084fc;font-size:12px}
+h2{font-size:19px;margin:8px 0}
+select,input{
+ width:100%;padding:14px;margin-top:10px;
+ background:#0c0914;color:white;
+ border:1px solid #49335e;border-radius:10px;
+}
+button{
+ width:100%;padding:15px;border:0;
+ border-radius:12px;background:#9333ea;
+ color:white;font-size:16px;font-weight:bold;
+ margin-top:12px;
+}
+button:active{transform:scale(.98)}
+.secondary{background:#282035}
+.row{
+ display:flex;justify-content:space-between;
+ align-items:center;margin:15px 0;
+ color:#ddd;
+}
+small{color:#a69bb8}
+#message{color:#c084fc;text-align:center;margin-top:15px}\n.mod-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0c0914;border:1px solid #30233f;border-radius:10px;padding:10px;margin-top:8px}\n.mod-item button{width:auto;margin:0;padding:8px 12px;font-size:12px}\n.note{display:block;margin-top:10px;line-height:1.5}\n.mod-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0c0914;border:1px solid #30233f;border-radius:10px;padding:10px;margin-top:8px}\n.mod-item button{width:auto;margin:0;padding:8px 12px;font-size:12px}\n.note{display:block;margin-top:10px;line-height:1.5}
+.footer{text-align:center;color:#776b86;font-size:11px;margin:25px 0}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="header">
+  <div class="logo">N</div>
+  <div>
+   <h1>NOVA Launcher</h1>
+   <div class="sub">LITE EDITION • JAVA PROJECT</div>
+  </div>
+ </div>
+
+ <div class="card">
+  <span class="tag">WELCOME TO NOVA</span>
+  <h2>Your Minecraft, Your Way.</h2>
+  <small>A lightweight launcher interface concept.</small>
+ </div>
+
+ <div class="card">
+  <span class="tag">GAME VERSION</span>
+  <h2>Select Version</h2>
+  <select id="version">
+   <option>1.21.4</option>
+   <option>1.20.1</option>
+   <option>1.19.4</option>
+   <option>1.18.2</option>
+  </select>
+  <div class="row"><span>Mod loader</span><small id="loaderStatus">VANILLA</small></div>
+  <select id="loader">
+   <option value="vanilla">Vanilla</option>
+   <option value="fabric">Fabric</option>
+  </select>
+  <button onclick="launch()">LAUNCH GAME</button>
+  <div id="message"></div>
+ </div>
+
+ <div class="card">
+  <span class="tag">ACCOUNT LOGIN</span>
+  <h2>Choose your account</h2>
+  <small>Local Account works offline. Online providers need OAuth setup.</small>
+  <input id="username" placeholder="Player name (3–16 characters)" maxlength="16" autocomplete="nickname">
+  <button id="localLogin">CONTINUE WITH LOCAL ACCOUNT</button>
+  <button class="secondary" id="localLogout">LOG OUT</button>
+  <div class="row"><span>Account status</span><small id="accountStatus">NOT SIGNED IN</small></div>
+  <div class="row"><span>Microsoft</span><small>CONFIGURATION REQUIRED</small></div>
+  <button class="secondary" id="microsoftLogin">CONTINUE WITH MICROSOFT</button>
+  <div class="row"><span>Ely.by</span><small>CONFIGURATION REQUIRED</small></div>
+  <button class="secondary" id="elyLogin">CONTINUE WITH ELY.BY</button>
+  <small id="authMessage" role="status" aria-live="polite"></small>
+ </div>
+
+ <div class="card">
+  <span class="tag">FABRIC • MODS</span>
+  <h2>Mod List Manager</h2>
+  <small>Apne installed/planned mods ki list yahan manage karo.</small>
+  <input id="modName" placeholder="Mod name (e.g. Sodium)" maxlength="50">
+  <button id="addMod">ADD TO MOD LIST</button>
+  <div id="modList"></div>
+  <small class="note">Important: Abhi yeh mod list is device par save hoti hai. .jar files download/install karna aur Fabric ke saath Minecraft launch karna native Android game engine aane ke baad hi possible hoga.</small>
+  <div class="row"><span>Fabric installer</span><small>ENGINE PENDING</small></div>
+  <div class="row"><span>Automatic mod download</span><small>ENGINE PENDING</small></div>
+ </div>
+
+ <div class="footer">NOVA LAUNCHER LITE • MADE FOR MOBILE</div>
+</div>
+
+<script>
+const usernameInput = document.getElementById("username");
+const accountStatus = document.getElementById("accountStatus");
+const authMessage = document.getElementById("authMessage");
+const loaderSelect = document.getElementById("loader");
+const modNameInput = document.getElementById("modName");
+const modListElement = document.getElementById("modList");
+
+function showAccount() {
+  const name = localStorage.getItem("novaUser");
+  accountStatus.textContent = name ? "LOCAL: " + name : "NOT SIGNED IN";
+  usernameInput.value = name || "";
+}
+document.getElementById("localLogin").addEventListener("click", () => {
+  const name = usernameInput.value.trim();
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) {
+    authMessage.textContent = "Use 3–16 letters, numbers, or underscores.";
+    return;
+  }
+  localStorage.setItem("novaUser", name);
+  authMessage.textContent = "Local profile saved on this device.";
+  showAccount();
+});
+document.getElementById("localLogout").addEventListener("click", () => {
+  localStorage.removeItem("novaUser");
+  authMessage.textContent = "Logged out of this device.";
+  showAccount();
+});
+document.getElementById("microsoftLogin").addEventListener("click", () => {
+  authMessage.textContent = "Microsoft OAuth is not configured yet. A registered app and secure PKCE callback are required.";
+});
+document.getElementById("elyLogin").addEventListener("click", () => {
+  authMessage.textContent = "Ely.by authentication is not configured yet. Provider app details and a secure callback are required.";
+});
+function getMods() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("novaMods") || "[]");
+    return Array.isArray(saved) ? saved.filter(x => typeof x === "string") : [];
+  } catch (error) {
+    return [];
+  }
+}
+function renderMods() {
+  modListElement.replaceChildren();
+  getMods().forEach((name, index) => {
+    const item = document.createElement("div");
+    item.className = "mod-item";
+    const label = document.createElement("span");
+    label.textContent = name;
+    const remove = document.createElement("button");
+    remove.className = "secondary";
+    remove.textContent = "REMOVE";
+    remove.addEventListener("click", () => {
+      const mods = getMods();
+      mods.splice(index, 1);
+      localStorage.setItem("novaMods", JSON.stringify(mods));
+      renderMods();
+    });
+    item.append(label, remove);
+    modListElement.append(item);
+  });
+  if (!modListElement.children.length) {
+    const empty = document.createElement("small");
+    empty.textContent = "Abhi mod list khaali hai.";
+    modListElement.append(empty);
+  }
+}
+document.getElementById("addMod").addEventListener("click", () => {
+  const name = modNameInput.value.trim();
+  if (!name) {
+    modNameInput.focus();
+    return;
+  }
+  const mods = getMods();
+  if (mods.some(x => x.toLowerCase() === name.toLowerCase())) {
+    modNameInput.setCustomValidity("Yeh mod list mein pehle se hai.");
+    modNameInput.reportValidity();
+    return;
+  }
+  modNameInput.setCustomValidity("");
+  mods.push(name);
+  localStorage.setItem("novaMods", JSON.stringify(mods));
+  modNameInput.value = "";
+  renderMods();
+});
+loaderSelect.value = localStorage.getItem("novaLoader") || "vanilla";
+document.getElementById("loaderStatus").textContent =
+  loaderSelect.value === "fabric" ? "FABRIC SELECTED" : "VANILLA";
+loaderSelect.addEventListener("change", () => {
+  document.getElementById("loaderStatus").textContent =
+    loaderSelect.value === "fabric" ? "FABRIC SELECTED" : "VANILLA";
+  localStorage.setItem("novaLoader", loaderSelect.value);
+});
+function launch(){
+  document.getElementById("message").textContent =
+    "Profile saved. Minecraft Java engine and Fabric runtime are not connected yet.";
+}
+showAccount();
+renderMods();
+</script>
+</body>
+</html>
