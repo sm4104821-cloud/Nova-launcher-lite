@@ -1,0 +1,97 @@
+package com.nova.launcher
+
+import android.content.Context
+import android.os.Build
+import java.io.BufferedInputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
+import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
+
+/** Downloads and extracts Android OpenJDK builds into app-private storage. */
+class JavaRuntimeManager(context: Context) {
+    private val appContext = context.applicationContext
+    private val executor = Executors.newSingleThreadExecutor()
+    private val runtimeRoot = File(appContext.filesDir, "nova-runtimes")
+
+    data class RuntimeInfo(val javaMajor: Int, val abi: String, val directory: File)
+
+    fun supportedAbi(): String? = Build.SUPPORTED_ABIS.firstNotNullOfOrNull { abi ->
+        when (abi) {
+            "arm64-v8a" -> "arm64"
+            "armeabi-v7a", "armeabi" -> "arm"
+            "x86" -> "x86"
+            "x86_64" -> "x86_64"
+            else -> null
+        }
+    }
+
+    fun installedRuntimes(): List<RuntimeInfo> {
+        val abi = supportedAbi() ?: return emptyList()
+        return listOf(8, 17, 21, 25).mapNotNull { major ->
+            val dir = File(runtimeRoot, "java-$major-$abi")
+            if (File(dir, "bin/java").isFile) RuntimeInfo(major, abi, dir) else null
+        }
+    }
+
+    fun install(javaMajor: Int, callback: (Result<RuntimeInfo>) -> Unit) {
+        executor.execute { callback(runCatching { installBlocking(javaMajor) }) }
+    }
+
+    private fun installBlocking(javaMajor: Int): RuntimeInfo {
+        require(javaMajor in listOf(8, 17, 21, 25)) { "Unsupported Java version" }
+        val abi = supportedAbi() ?: error("Unsupported device ABI")
+        require(!(abi == "x86" && javaMajor == 25)) { "Java 25 is unavailable for 32-bit x86" }
+        if (!runtimeRoot.exists() && !runtimeRoot.mkdirs()) error("Cannot create runtime directory")
+        val target = File(runtimeRoot, "java-$javaMajor-$abi")
+        if (File(target, "bin/java").isFile) return RuntimeInfo(javaMajor, abi, target)
+
+        val archiveName = "jre$javaMajor-android-$abi.tar.xz"
+        val url = URL("https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases/download/download_jre$javaMajor/$archiveName")
+        val archive = File(runtimeRoot, "$archiveName.part")
+        val staging = File(runtimeRoot, "java-$javaMajor-$abi.installing")
+        try {
+            val connection = url.openConnection() as HttpURLConnection
+            try {
+                connection.connectTimeout = 20000
+                connection.readTimeout = 60000
+                connection.setRequestProperty("User-Agent", "NOVA-Launcher-Lite")
+                connection.connect()
+                if (connection.responseCode !in 200..299) error("Runtime download failed: HTTP ${connection.responseCode}")
+                connection.inputStream.use { input -> FileOutputStream(archive).use { input.copyTo(it) } }
+            } finally { connection.disconnect() }
+
+            if (staging.exists()) staging.deleteRecursively()
+            if (!staging.mkdirs()) error("Cannot create installation folder")
+            BufferedInputStream(archive.inputStream()).use { raw ->
+                XZCompressorInputStream(raw).use { xz ->
+                    TarArchiveInputStream(xz).use { tar ->
+                        while (true) {
+                            val entry = tar.nextTarEntry ?: break
+                            val output = File(staging, entry.name).canonicalFile
+                            require(output.toPath().startsWith(staging.canonicalFile.toPath())) { "Unsafe path in runtime archive" }
+                            if (entry.isDirectory) {
+                                if (!output.exists() && !output.mkdirs()) error("Cannot create runtime directory")
+                            } else if (entry.isFile) {
+                                output.parentFile?.let { if (!it.exists() && !it.mkdirs()) error("Cannot create runtime folder") }
+                                FileOutputStream(output).use { tar.copyTo(it) }
+                            }
+                        }
+                    }
+                }
+            }
+            val javaBinary = File(staging, "bin/java")
+            require(javaBinary.isFile) { "Archive does not contain bin/java at its root" }
+            javaBinary.setExecutable(true, false)
+            if (target.exists()) target.deleteRecursively()
+            if (!staging.renameTo(target)) error("Could not finalize Java runtime installation")
+            return RuntimeInfo(javaMajor, abi, target)
+        } finally {
+            archive.delete()
+            if (staging.exists()) staging.deleteRecursively()
+        }
+    }
+}
