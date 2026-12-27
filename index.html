@@ -73,6 +73,7 @@ small{color:#a69bb8}
  <div class="card">
   <span class="tag">GAME VERSION</span>
   <h2>Select Version</h2>
+  <small id="versionStatus" role="status" aria-live="polite">Official Mojang version list load ho rahi hai...</small>
   <select id="version">
    <option>1.21.11</option>
    <option>26.4</option>
@@ -257,6 +258,42 @@ async function downloadModrinthVersion(projectId,version){
 }
 document.getElementById("searchMods").addEventListener("click",searchModrinth);
 modSearchInput.addEventListener("keydown",e=>{if(e.key==="Enter")searchModrinth();});
+
+window.NOVA = {
+  onVersionsLoaded(versions, error) {
+    const select = document.getElementById("version");
+    const status = document.getElementById("versionStatus");
+    if (error) {
+      status.textContent = "Official version list load nahi hui: " + error;
+      return;
+    }
+    if (!Array.isArray(versions) || versions.length === 0) {
+      status.textContent = "Mojang ne koi version return nahi kiya.";
+      return;
+    }
+    const previous = select.value;
+    select.replaceChildren();
+    versions.forEach(version => {
+      const option = document.createElement("option");
+      option.value = version.id;
+      option.textContent = version.id + (version.type === "snapshot" ? " • Snapshot" : "");
+      select.append(option);
+    });
+    if (versions.some(version => version.id === previous)) {
+      select.value = previous;
+    } else {
+      const latestRelease = versions.find(version => version.type === "release");
+      if (latestRelease) select.value = latestRelease.id;
+    }
+    status.textContent = versions.length + " official Mojang versions loaded.";
+  }
+};
+if (window.NOVA_ANDROID && typeof window.NOVA_ANDROID.loadOfficialVersions === "function") {
+  window.NOVA_ANDROID.loadOfficialVersions();
+} else {
+  document.getElementById("versionStatus").textContent =
+    "Official version list native Android app mein load hogi.";
+}
 
 function launch(){
   document.getElementById("message").textContent =
