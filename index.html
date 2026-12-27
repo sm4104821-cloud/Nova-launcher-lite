@@ -84,11 +84,18 @@ small{color:#a69bb8}
  </div>
 
  <div class="card">
-  <span class="tag">PLAYER PROFILE</span>
-  <h2>Local Account</h2>
-  <input id="username" placeholder="Enter your player name">
-  <button class="secondary" onclick="saveProfile()">SAVE PROFILE</button>
-  <small id="saved"></small>
+  <span class="tag">ACCOUNT LOGIN</span>
+  <h2>Choose your account</h2>
+  <small>Local Account works offline. Online providers need OAuth setup.</small>
+  <input id="username" placeholder="Player name (3–16 characters)" maxlength="16" autocomplete="nickname">
+  <button id="localLogin">CONTINUE WITH LOCAL ACCOUNT</button>
+  <button class="secondary" id="localLogout">LOG OUT</button>
+  <div class="row"><span>Account status</span><small id="accountStatus">NOT SIGNED IN</small></div>
+  <div class="row"><span>Microsoft</span><small>CONFIGURATION REQUIRED</small></div>
+  <button class="secondary" id="microsoftLogin">CONTINUE WITH MICROSOFT</button>
+  <div class="row"><span>Ely.by</span><small>CONFIGURATION REQUIRED</small></div>
+  <button class="secondary" id="elyLogin">CONTINUE WITH ELY.BY</button>
+  <small id="authMessage" role="status" aria-live="polite"></small>
  </div>
 
  <div class="card">
@@ -104,18 +111,41 @@ small{color:#a69bb8}
 </div>
 
 <script>
-const username=document.getElementById("username");
-username.value=localStorage.getItem("novaUser")||"";
+const usernameInput = document.getElementById("username");
+const accountStatus = document.getElementById("accountStatus");
+const authMessage = document.getElementById("authMessage");
 
-function saveProfile(){
- localStorage.setItem("novaUser",username.value.trim());
- document.getElementById("saved").textContent=
- "Profile saved on this device.";
+function showAccount() {
+  const name = localStorage.getItem("novaUser");
+  accountStatus.textContent = name ? "LOCAL: " + name : "NOT SIGNED IN";
+  usernameInput.value = name || "";
 }
+document.getElementById("localLogin").addEventListener("click", () => {
+  const name = usernameInput.value.trim();
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) {
+    authMessage.textContent = "Use 3–16 letters, numbers, or underscores.";
+    return;
+  }
+  localStorage.setItem("novaUser", name);
+  authMessage.textContent = "Local profile saved on this device.";
+  showAccount();
+});
+document.getElementById("localLogout").addEventListener("click", () => {
+  localStorage.removeItem("novaUser");
+  authMessage.textContent = "Logged out of this device.";
+  showAccount();
+});
+document.getElementById("microsoftLogin").addEventListener("click", () => {
+  authMessage.textContent = "Microsoft OAuth is not configured yet. A registered app and secure PKCE callback are required.";
+});
+document.getElementById("elyLogin").addEventListener("click", () => {
+  authMessage.textContent = "Ely.by authentication is not configured yet. Provider app details and a secure callback are required.";
+});
 function launch(){
- document.getElementById("message").textContent=
- "Java game engine is not connected yet.";
+  document.getElementById("message").textContent =
+    "Java game engine is not connected yet.";
 }
+showAccount();
 </script>
 </body>
 </html>
