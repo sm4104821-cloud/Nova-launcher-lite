@@ -15,6 +15,9 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.webkit.WebViewAssetLoader
+import androidx.documentfile.provider.DocumentFile
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
@@ -94,6 +97,73 @@ class MainActivity : Activity() {
                     webView.evaluateJavascript("window.NOVA && window.NOVA.onRuntimeInstall($response);", null)
                 }
             }
+        }
+
+        @JavascriptInterface
+        fun installModFromUrl(url: String, fileName: String) {
+            val safeName = fileName.substringAfterLast('/').take(120)
+            if (!url.startsWith("https://cdn.modrinth.com/") ||
+                !safeName.endsWith(".jar", ignoreCase = true) ||
+                safeName.contains("..") || safeName.any { it == '/' || it == '\\\\' }) {
+                runOnUiThread {
+                    webView.evaluateJavascript("window.NOVA && window.NOVA.onModInstall({success:false,message:'Invalid Modrinth file.'});", null)
+                }
+                return
+            }
+            Thread {
+                val result = runCatching {
+                    val uri = optionsWriter.directoryUri()
+                        ?: throw IllegalStateException("Pehle Minecraft .minecraft folder select karo.")
+                    val permission = contentResolver.persistedUriPermissions.firstOrNull {
+                        it.uri == uri && it.isReadPermission && it.isWritePermission
+                    } ?: throw IllegalStateException("Folder permission expire ho gayi. Dobara folder select karo.")
+                    val root = DocumentFile.fromTreeUri(this@MainActivity, permission.uri)
+                        ?: throw IllegalStateException("Minecraft folder access nahi ho raha.")
+                    val mods = root.findFile("mods") ?: root.createDirectory("mods")
+                        ?: throw IllegalStateException("mods folder create nahi hua.")
+                    if (!mods.isDirectory || !mods.canWrite()) throw IllegalStateException("mods folder writable nahi hai.")
+                    if (mods.findFile(safeName) != null) throw IllegalStateException("Yeh mod pehle se installed hai.")
+                    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 15000
+                        readTimeout = 30000
+                        instanceFollowRedirects = false
+                        setRequestProperty("User-Agent", "NOVA-Launcher-Lite")
+                    }
+                    try {
+                        if (connection.responseCode !in 200..299) throw IllegalStateException("Download failed: HTTP " + connection.responseCode)
+                        val length = connection.contentLengthLong
+                        if (length > 100L * 1024L * 1024L) throw IllegalStateException("Mod file 100 MB se bada hai.")
+                        val target = mods.createFile("application/java-archive", safeName)
+                            ?: throw IllegalStateException("Mod file create nahi hui.")
+                        try {
+                            contentResolver.openOutputStream(target.uri, "w")!!.use { output ->
+                                connection.inputStream.use { input ->
+                                    val buffer = ByteArray(8192)
+                                    var total = 0L
+                                    while (true) {
+                                        val count = input.read(buffer)
+                                        if (count < 0) break
+                                        total += count
+                                        if (total > 100L * 1024L * 1024L) throw IllegalStateException("Mod file 100 MB se badi hai.")
+                                        output.write(buffer, 0, count)
+                                    }
+                                }
+                            }
+                        } catch (error: Exception) {
+                            target.delete()
+                            throw error
+                        }
+                        "Installed in .minecraft/mods/$safeName"
+                    } finally {
+                        connection.disconnect()
+                    }
+                }
+                runOnUiThread {
+                    val payload = org.json.JSONObject().put("success", result.isSuccess)
+                        .put("message", result.getOrElse { it.message ?: "Mod install failed" })
+                    webView.evaluateJavascript("window.NOVA && window.NOVA.onModInstall($payload);", null)
+                }
+            }.start()
         }
 
         @JavascriptInterface
