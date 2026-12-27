@@ -1,6 +1,5 @@
 package com.nova.launcher
 
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -9,8 +8,10 @@ class OptionsTxtMergerTest {
     fun preservesUnknownOptionsAndUpdatesSupportedValues() {
         val result = OptionsTxtMerger.merge(
             listOf("lang:en_us", "sound:0.8", "renderDistance:4", "custom:value:with:colons"),
-            JSONObject().put("renderDistance", 12).put("fpsLimit", 90)
-                .put("graphics", "fancy").put("vsync", true)
+            renderDistance = 12,
+            fpsLimit = 90,
+            graphics = "fancy",
+            vsync = true
         ).toSet()
 
         assertEquals(setOf(
@@ -23,8 +24,10 @@ class OptionsTxtMergerTest {
     fun clampsNumericValuesAndRejectsUnknownGraphicsMode() {
         val result = OptionsTxtMerger.merge(
             emptyList(),
-            JSONObject().put("renderDistance", 99).put("fpsLimit", 1)
-                .put("graphics", "ultra").put("vsync", false)
+            renderDistance = 99,
+            fpsLimit = 1,
+            graphics = "ultra",
+            vsync = false
         ).toSet()
 
         assertEquals(setOf(
