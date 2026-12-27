@@ -18,8 +18,34 @@ import androidx.webkit.WebViewAssetLoader
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private val versionCatalog = MinecraftVersionCatalog()
+    private val javaRuntimeManager by lazy { JavaRuntimeManager(this) }
 
     private inner class NovaBridge {
+        @JavascriptInterface
+        fun getRuntimeInfo() {
+            val abi = javaRuntimeManager.supportedAbi() ?: "unsupported"
+            val installed = org.json.JSONArray()
+            javaRuntimeManager.installedRuntimes().forEach { installed.put(it.javaMajor) }
+            val response = org.json.JSONObject().put("abi", abi).put("installed", installed)
+            runOnUiThread {
+                webView.evaluateJavascript("window.NOVA && window.NOVA.onRuntimeInfo($response);", null)
+            }
+        }
+
+        @JavascriptInterface
+        fun installJavaRuntime(javaMajor: Int) {
+            javaRuntimeManager.install(javaMajor) { result ->
+                runOnUiThread {
+                    val response = org.json.JSONObject().apply {
+                        put("success", result.isSuccess)
+                        put("javaMajor", javaMajor)
+                        put("message", result.exceptionOrNull()?.message ?: "Java $javaMajor installed")
+                    }
+                    webView.evaluateJavascript("window.NOVA && window.NOVA.onRuntimeInstall($response);", null)
+                }
+            }
+        }
+
         @JavascriptInterface
         fun loadOfficialVersions() {
             versionCatalog.fetchVersions { result ->
