@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.webkit.DownloadListener
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -16,6 +17,30 @@ import androidx.webkit.WebViewAssetLoader
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
+    private val versionCatalog = MinecraftVersionCatalog()
+
+    private inner class NovaBridge {
+        @JavascriptInterface
+        fun loadOfficialVersions() {
+            versionCatalog.fetchVersions { result ->
+                runOnUiThread {
+                    val payload = org.json.JSONArray()
+                    result.getOrNull()?.forEach { version ->
+                        payload.put(org.json.JSONObject().apply {
+                            put("id", version.id)
+                            put("type", version.type)
+                            put("releaseTime", version.releaseTime)
+                        })
+                    }
+                    val errorJson = org.json.JSONObject.quote(result.exceptionOrNull()?.message ?: "")
+                    webView.evaluateJavascript(
+                        "window.NOVA && window.NOVA.onVersionsLoaded($payload, $errorJson);",
+                        null
+                    )
+                }
+            }
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,6 +54,7 @@ class MainActivity : Activity() {
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             webChromeClient = WebChromeClient()
+            addJavascriptInterface(NovaBridge(), "NOVA_ANDROID")
             setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
                 val uri = runCatching { Uri.parse(url) }.getOrNull()
                 if (uri == null || uri.scheme != "https" || uri.host != "cdn.modrinth.com") {
@@ -54,6 +80,10 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: android.webkit.WebResourceRequest): android.webkit.WebResourceResponse? {
                     return assetLoader.shouldInterceptRequest(request.url)
+                }
+
+                override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
+                    return request.url.host != "appassets.androidplatform.net"
                 }
             }
         }
