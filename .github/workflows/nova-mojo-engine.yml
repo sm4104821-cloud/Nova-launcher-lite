@@ -41,6 +41,10 @@ jobs:
             sed -i -e 's/MJLauncher/NOVA Launcher/g' -e 's/MJ Launcher/NOVA Launcher/g' -e 's/MojoLauncher/NOVA Launcher/g' -e 's/Mojo Launcher/NOVA Launcher/g' "$file"
           done
 
+      - name: Apply custom NOVA landscape home interface
+        run: |
+          cp nova-overrides/fragment_launcher.xml mojo-src/app_mojo/src/main/res/layout/fragment_launcher.xml
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
