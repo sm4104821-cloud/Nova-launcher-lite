@@ -36,7 +36,10 @@ jobs:
           sed -i "s/'git.artdeell.mjlaunch.debug'/'com.nova.launcher.debug'/g" app_mojo/build.gradle
           sed -i "s/'git.artdeell.mjlaunch.scoped.gamefolder.debug'/'com.nova.launcher.debug.scoped.gamefolder'/g" app_mojo/build.gradle
           sed -i "s/'git.artdeell.mjlaunch.scoped.gamefolder'/'com.nova.launcher.scoped.gamefolder'/g" app_mojo/build.gradle
-          sed -i 's/<string name="app_short_name">MJLauncher<\//<string name="app_short_name">NOVA Launcher<\//' app_mojo/src/main/res/values/strings.xml
+          # Rebrand every translated app label and user-facing launcher name.
+          find app_mojo/src/main/res -type f -name 'strings.xml' -print0 | while IFS= read -r -d '' file; do
+            sed -i -e 's/MJLauncher/NOVA Launcher/g' -e 's/MJ Launcher/NOVA Launcher/g' -e 's/MojoLauncher/NOVA Launcher/g' -e 's/Mojo Launcher/NOVA Launcher/g' "$file"
+          done
 
       - name: Set up Java
         uses: actions/setup-java@v4
