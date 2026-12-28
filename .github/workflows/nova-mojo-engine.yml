@@ -1,5 +1,5 @@
 name: NOVA - Mojo Java Engine Build
-# Trigger fresh landscape-interface APK build
+# Trigger fresh NOVA APK build after resource fixes
 
 on:
   workflow_dispatch:
