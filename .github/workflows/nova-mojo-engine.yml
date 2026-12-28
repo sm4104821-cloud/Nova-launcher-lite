@@ -52,7 +52,6 @@ jobs:
       - name: Install Android NDK
         shell: bash
         run: |
-          yes | sdkmanager --licenses
           sdkmanager --install "ndk;29.0.14206865"
 
       - name: Build NOVA full-debug APK using Mojo engine
