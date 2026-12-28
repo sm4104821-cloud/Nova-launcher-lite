@@ -83,6 +83,9 @@ jobs:
           for density in ('mdpi','hdpi','xhdpi','xxhdpi','xxxhdpi'):
             folder=f'app_mojo/src/main/res/mipmap-{density}'
             os.makedirs(folder,exist_ok=True)
+            for name in ('ic_launcher.webp','ic_launcher_round.webp','ic_launcher.png','ic_launcher_round.png'):
+              path=f'{folder}/{name}'
+              if os.path.exists(path): os.remove(path)
             im.resize(({'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}[density],)*2,Image.Resampling.LANCZOS).save(f'{folder}/ic_launcher.png')
             im.resize(({'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}[density],)*2,Image.Resampling.LANCZOS).save(f'{folder}/ic_launcher_round.png')
           for f in ('app_mojo/src/main/res/mipmap-anydpi-v26/ic_launcher.xml','app_mojo/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml'):
