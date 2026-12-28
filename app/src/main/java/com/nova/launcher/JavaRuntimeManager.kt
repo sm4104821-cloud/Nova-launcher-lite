@@ -76,9 +76,19 @@ class JavaRuntimeManager(context: Context) {
                             require(output.toPath().startsWith(staging.canonicalFile.toPath())) { "Unsafe path in runtime archive" }
                             if (entry.isDirectory) {
                                 if (!output.exists() && !output.mkdirs()) error("Cannot create runtime directory")
+                                // TAR stores Unix permission bits; directories need execute/search permission.
+                                val directoryExecutable = (entry.mode and 0x49) != 0
+                                if (directoryExecutable && !output.setExecutable(true, false)) {
+                                    error("Cannot set directory execute permission: ${entry.name}")
+                                }
                             } else if (entry.isFile) {
                                 output.parentFile?.let { if (!it.exists() && !it.mkdirs()) error("Cannot create runtime folder") }
                                 FileOutputStream(output).use { tar.copyTo(it) }
+                                // Preserve executable bits from the upstream Unix TAR archive.
+                                val shouldBeExecutable = (entry.mode and 0x49) != 0
+                                if (shouldBeExecutable && !output.setExecutable(true, false)) {
+                                    error("Cannot set execute permission: ${entry.name}")
+                                }
                             }
                         }
                     }
@@ -86,7 +96,12 @@ class JavaRuntimeManager(context: Context) {
             }
             val javaBinary = File(staging, "bin/java")
             require(javaBinary.isFile) { "Archive does not contain bin/java at its root" }
-            javaBinary.setExecutable(true, false)
+            if (!javaBinary.canExecute() && !javaBinary.setExecutable(true, false)) {
+                error("Android refused execute permission for bin/java")
+            }
+            if (!javaBinary.canExecute()) {
+                error("bin/java is still not executable; app storage or device policy may block execution")
+            }
             verifyRuntime(javaBinary, javaMajor, staging)
             if (target.exists()) target.deleteRecursively()
             if (!staging.renameTo(target)) error("Could not finalize Java runtime installation")
