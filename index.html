@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,115 +6,24 @@
 <title>NOVA Launcher Lite</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#090711;color:white;
- font-family:Arial,sans-serif;
- padding:20px;
-}
+body{margin:0;background:#090711;color:white;font-family:Arial,sans-serif;padding:20px}
 .app{max-width:500px;margin:auto}
-.header{
- display:flex;align-items:center;gap:12px;
- padding:18px 0;
-}
-.logo{
- width:48px;height:48px;border-radius:15px;
- background:linear-gradient(135deg,#a855f7,#5b21b6);
- display:grid;place-items:center;
- font-size:25px;font-weight:bold;
-}
-h1{font-size:24px;margin:0}
-.sub{color:#a69bb8;font-size:12px;margin-top:5px}
-.card{
- background:#151120;border:1px solid #30233f;
- border-radius:18px;padding:18px;margin:15px 0;
-}
-.tag{color:#c084fc;font-size:12px}
-h2{font-size:19px;margin:8px 0}
-select,input{
- width:100%;padding:14px;margin-top:10px;
- background:#0c0914;color:white;
- border:1px solid #49335e;border-radius:10px;
-}
-button{
- width:100%;padding:15px;border:0;
- border-radius:12px;background:#9333ea;
- color:white;font-size:16px;font-weight:bold;
- margin-top:12px;
-}
-button:active{transform:scale(.98)}
-.secondary{background:#282035}
-.row{
- display:flex;justify-content:space-between;
- align-items:center;margin:15px 0;
- color:#ddd;
-}
-small{color:#a69bb8}
-#message{color:#c084fc;text-align:center;margin-top:15px}
+.header{display:flex;align-items:center;gap:12px;padding:18px 0}
+.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,#a855f7,#5b21b6);display:grid;place-items:center;font-size:25px;font-weight:bold}
+h1{font-size:24px;margin:0}.sub{color:#a69bb8;font-size:12px;margin-top:5px}
+.card{background:#151120;border:1px solid #30233f;border-radius:18px;padding:18px;margin:15px 0}
+.tag{color:#c084fc;font-size:12px}h2{font-size:19px;margin:8px 0}
+button,.button{display:block;width:100%;padding:15px;border:0;border-radius:12px;background:#9333ea;color:white;font-size:16px;font-weight:bold;margin-top:12px;text-align:center;text-decoration:none}
+.secondary{background:#282035}small{color:#a69bb8}.row{display:flex;justify-content:space-between;align-items:center;margin:15px 0;color:#ddd}
 .footer{text-align:center;color:#776b86;font-size:11px;margin:25px 0}
 </style>
 </head>
 <body>
 <div class="app">
- <div class="header">
-  <div class="logo">N</div>
-  <div>
-   <h1>NOVA Launcher</h1>
-   <div class="sub">LITE EDITION • JAVA PROJECT</div>
-  </div>
- </div>
-
- <div class="card">
-  <span class="tag">WELCOME TO NOVA</span>
-  <h2>Your Minecraft, Your Way.</h2>
-  <small>A lightweight launcher interface concept.</small>
- </div>
-
- <div class="card">
-  <span class="tag">GAME VERSION</span>
-  <h2>Select Version</h2>
-  <select id="version">
-   <option>1.21.4</option>
-   <option>1.20.1</option>
-   <option>1.19.4</option>
-   <option>1.18.2</option>
-  </select>
-  <button onclick="launch()">LAUNCH GAME</button>
-  <div id="message"></div>
- </div>
-
- <div class="card">
-  <span class="tag">PLAYER PROFILE</span>
-  <h2>Local Account</h2>
-  <input id="username" placeholder="Enter your player name">
-  <button class="secondary" onclick="saveProfile()">SAVE PROFILE</button>
-  <small id="saved"></small>
- </div>
-
- <div class="card">
-  <span class="tag">CUSTOMIZATION</span>
-  <h2>Launcher Features</h2>
-  <div class="row"><span>Fabric Support</span><small>PLANNED</small></div>
-  <div class="row"><span>Forge Support</span><small>PLANNED</small></div>
-  <div class="row"><span>Mods Manager</span><small>PLANNED</small></div>
-  <div class="row"><span>Performance Settings</span><small>COMING SOON</small></div>
- </div>
-
+ <div class="header"><div class="logo">N</div><div><h1>NOVA Launcher</h1><div class="sub">LITE EDITION • JAVA FOR ANDROID</div></div></div>
+ <div class="card"><span class="tag">NOVA RELEASE</span><h2>NOVA Launcher Lite</h2><p>Android build powered by the MojoLauncher Java engine.</p><a class="button" href="https://github.com/sm4104821-cloud/Nova-launcher-lite/actions/runs/52224003244">DOWNLOAD APK</a><small>Opens the successful build's GitHub Actions artifact page. Sign in to GitHub if prompted, then download “nova-mojo-engine-debug”.</small></div>
+ <div class="card"><span class="tag">ABOUT</span><h2>Made for mobile</h2><div class="row"><span>Android Java launcher</span><small>DEBUG BUILD</small></div><div class="row"><span>Custom NOVA branding</span><small>INCLUDED</small></div><div class="row"><span>Landscape home screen</span><small>INCLUDED</small></div></div>
  <div class="footer">NOVA LAUNCHER LITE • MADE FOR MOBILE</div>
 </div>
-
-<script>
-const username=document.getElementById("username");
-username.value=localStorage.getItem("novaUser")||"";
-
-function saveProfile(){
- localStorage.setItem("novaUser",username.value.trim());
- document.getElementById("saved").textContent=
- "Profile saved on this device.";
-}
-function launch(){
- document.getElementById("message").textContent=
- "Java game engine is not connected yet.";
-}
-</script>
 </body>
 </html>
