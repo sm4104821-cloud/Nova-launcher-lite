@@ -43,11 +43,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK and NDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install pinned Android NDK
-        run: sdkmanager "ndk;29.0.14206865"
+      - name: Install Android NDK
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager --install "ndk;29.0.14206865"
 
       - name: Build NOVA full-debug APK using Mojo engine
         working-directory: mojo-src
