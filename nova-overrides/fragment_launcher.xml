@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/fragment_menu_main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background_app"
+    android:paddingStart="@dimen/padding_large"
+    android:paddingEnd="@dimen/padding_large">
+
+    <View
+        android:id="@+id/nova_left_panel"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@color/background_bottom_bar"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintWidth_percent="0.34" />
+
+    <TextView
+        android:id="@+id/nova_brand_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="18dp"
+        android:text="NOVA"
+        android:textColor="@android:color/white"
+        android:textSize="30sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.12"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/nova_brand_subtitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="2dp"
+        android:text="JAVA EDITION LAUNCHER"
+        android:textColor="@color/text_secondary"
+        android:textSize="10sp"
+        android:letterSpacing="0.10"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/nova_brand_title" />
+
+    <View
+        android:id="@+id/nova_brand_divider"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_marginStart="18dp"
+        android:layout_marginTop="14dp"
+        android:layout_marginEnd="18dp"
+        android:background="@color/colorPrimary"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="@id/nova_left_panel"
+        app:layout_constraintTop_toBottomOf="@id/nova_brand_subtitle" />
+
+    <com.kdt.mcgui.LauncherMenuButton
+        android:id="@+id/news_button"
+        style="@style/LauncherMenuButton.Universal"
+        android:layout_width="0dp"
+        android:layout_marginTop="14dp"
+        android:text="@string/mcl_tab_wiki"
+        android:drawableStart="@drawable/ic_px_book"
+        app:layout_constraintTop_toBottomOf="@id/nova_brand_divider"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="@id/nova_left_panel" />
+
+    <com.kdt.mcgui.LauncherMenuButton
+        android:id="@+id/social_media_button"
+        style="@style/LauncherMenuButton.Universal"
+        android:layout_width="0dp"
+        android:text="@string/mcl_button_social_media"
+        android:drawableStart="@drawable/ic_social_media"
+        app:layout_constraintTop_toBottomOf="@id/news_button"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="@id/nova_left_panel" />
+
+    <com.kdt.mcgui.LauncherMenuButton
+        android:id="@+id/custom_control_button"
+        style="@style/LauncherMenuButton.Universal"
+        android:layout_width="0dp"
+        android:drawableStart="@drawable/ic_px_gamepad"
+        android:text="@string/mcl_option_customcontrol"
+        app:layout_constraintTop_toBottomOf="@id/social_media_button"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="@id/nova_left_panel" />
+
+    <com.kdt.mcgui.LauncherMenuButton
+        android:id="@+id/install_jar_button"
+        style="@style/LauncherMenuButton.Universal"
+        android:layout_width="0dp"
+        android:drawableStart="@drawable/ic_px_java_run"
+        android:text="@string/main_install_jar_file"
+        app:layout_constraintTop_toBottomOf="@id/custom_control_button"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="@id/nova_left_panel" />
+
+    <com.kdt.mcgui.LauncherMenuButton
+        android:id="@+id/share_logs_button"
+        style="@style/LauncherMenuButton.Universal"
+        android:layout_width="0dp"
+        android:drawableStart="@drawable/ic_px_sharelog"
+        android:text="@string/main_share_logs"
+        app:layout_constraintTop_toBottomOf="@id/install_jar_button"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="@id/nova_left_panel" />
+
+    <com.kdt.mcgui.LauncherMenuButton
+        android:id="@+id/open_files_button"
+        style="@style/LauncherMenuButton.Universal"
+        android:layout_width="0dp"
+        android:drawableStart="@drawable/ic_px_folder"
+        android:text="@string/mcl_button_open_directory"
+        app:layout_constraintTop_toBottomOf="@id/share_logs_button"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="@id/nova_left_panel" />
+
+    <TextView
+        android:id="@+id/nova_welcome"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="28dp"
+        android:layout_marginEnd="20dp"
+        android:text="READY TO PLAY?"
+        android:textColor="@android:color/white"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.08"
+        app:layout_constraintStart_toEndOf="@id/nova_left_panel"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/mc_version_spinner"
+        app:layout_constraintVertical_bias="0.28" />
+
+    <com.kdt.mcgui.mcVersionSpinner
+        android:id="@+id/mc_version_spinner"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/_52sdp"
+        android:layout_marginStart="28dp"
+        android:layout_marginEnd="12dp"
+        android:background="@android:color/transparent"
+        android:drawableEnd="@drawable/spinner_arrow"
+        app:drawableEndSize="@dimen/padding_heavy"
+        app:drawableStartIntegerScaling="true"
+        app:drawableStartSize="@dimen/_36sdp"
+        app:drawableEndPadding="@dimen/_1sdp"
+        app:layout_constraintStart_toEndOf="@id/nova_left_panel"
+        app:layout_constraintEnd_toStartOf="@id/edit_profile_button"
+        app:layout_constraintBottom_toTopOf="@id/play_button" />
+
+    <ImageButton
+        android:id="@+id/edit_profile_button"
+        android:layout_width="@dimen/_52sdp"
+        android:layout_height="@dimen/_52sdp"
+        android:layout_marginEnd="16dp"
+        android:background="?android:attr/selectableItemBackground"
+        android:contentDescription="@string/mcl_option_profile"
+        android:src="@drawable/ic_px_edit"
+        app:layout_constraintBottom_toBottomOf="@id/mc_version_spinner"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/mc_version_spinner" />
+
+    <com.kdt.mcgui.MineButton
+        android:id="@+id/play_button"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/_62sdp"
+        android:layout_marginStart="28dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="18dp"
+        android:textAllCaps="true"
+        android:text="@string/main_play"
+        app:layout_constraintStart_toEndOf="@id/nova_left_panel"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
