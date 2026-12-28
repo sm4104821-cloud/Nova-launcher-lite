@@ -1,0 +1,62 @@
+name: NOVA - Mojo Java Engine Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/login-system
+    paths:
+      - ".github/workflows/nova-mojo-engine.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-mojo-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out NOVA integration branch
+        uses: actions/checkout@v4
+
+      - name: Check out MojoLauncher engine source
+        uses: actions/checkout@v4
+        with:
+          repository: MojoLauncher/MojoLauncher
+          ref: a7593f3ce1bdd8a2d0c820b59f9c7ee2f2713fc7
+          path: mojo-src
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Rebrand application package and display name
+        working-directory: mojo-src
+        shell: bash
+        run: |
+          sed -i 's/applicationId "git.artdeell.mjlaunch"/applicationId "com.nova.launcher"/' app_mojo/build.gradle
+          sed -i "s/'git.artdeell.mjlaunch.debug'/'com.nova.launcher.debug'/g" app_mojo/build.gradle
+          sed -i "s/'git.artdeell.mjlaunch.scoped.gamefolder.debug'/'com.nova.launcher.debug.scoped.gamefolder'/g" app_mojo/build.gradle
+          sed -i "s/'git.artdeell.mjlaunch.scoped.gamefolder'/'com.nova.launcher.scoped.gamefolder'/g" app_mojo/build.gradle
+          sed -i 's/<string name="app_short_name">MJLauncher<\//<string name="app_short_name">NOVA Launcher<\//' app_mojo/src/main/res/values/strings.xml
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install pinned Android NDK
+        run: sdkmanager "ndk;29.0.14206865"
+
+      - name: Build NOVA full-debug APK using Mojo engine
+        working-directory: mojo-src
+        run: ./gradlew --no-daemon :app_mojo:assembleFullDebug
+
+      - name: Upload NOVA APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-mojo-engine-debug
+          path: mojo-src/app_mojo/build/outputs/apk/full/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
