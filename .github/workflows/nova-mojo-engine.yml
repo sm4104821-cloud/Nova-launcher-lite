@@ -45,6 +45,50 @@ jobs:
         run: |
           cp nova-overrides/fragment_launcher.xml mojo-src/app_mojo/src/main/res/layout/fragment_launcher.xml
 
+      - name: Generate and install NOVA app icon
+        working-directory: mojo-src
+        shell: bash
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          import math, os
+          S=512
+          im=Image.new('RGB',(S,S),(8,5,24)); p=im.load()
+          for y in range(S):
+            for x in range(S):
+              d=((x-250)**2+(y-210)**2)**0.5
+              glow=max(0,1-d/420)
+              p[x,y]=(int(8+32*glow),int(4+3*glow),int(24+100*glow))
+          d=ImageDraw.Draw(im)
+          d.rounded_rectangle((18,18,494,494),radius=104,outline=(190,35,255),width=13)
+          d.rounded_rectangle((35,35,477,477),radius=88,outline=(93,25,180),width=4)
+          # Crown
+          d.polygon([(150,145),(178,80),(222,122),(256,55),(291,122),(336,80),(362,145)],fill=(255,195,35),outline=(255,235,130))
+          d.rectangle((150,137,362,166),fill=(245,170,20))
+          # Enderman head and torso
+          d.rounded_rectangle((164,158,348,330),radius=25,fill=(12,9,25),outline=(85,45,150),width=7)
+          d.polygon([(188,318),(324,318),(375,435),(137,435)],fill=(14,10,30),outline=(80,35,140))
+          d.rectangle((193,220,242,240),fill=(255,40,230)); d.rectangle((270,220,319,240),fill=(255,40,230))
+          # Cyan diamond sword
+          d.line((340,305,416,150),fill=(35,240,255),width=23)
+          d.line((340,305,416,150),fill=(190,255,255),width=5)
+          d.line((322,290,365,312),fill=(235,190,75),width=13)
+          try:
+            font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',62)
+            small=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',27)
+          except: font=small=ImageFont.load_default()
+          d.rounded_rectangle((70,380,442,468),radius=24,fill=(14,5,35),outline=(180,35,255),width=5)
+          t='NOVA'; b=d.textbbox((0,0),t,font=font); d.text(((S-(b[2]-b[0]))/2,382),t,font=font,fill=(245,235,255),stroke_width=2,stroke_fill=(110,30,220))
+          for density in ('mdpi','hdpi','xhdpi','xxhdpi','xxxhdpi'):
+            folder=f'app_mojo/src/main/res/mipmap-{density}'
+            os.makedirs(folder,exist_ok=True)
+            im.resize(({'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}[density],)*2,Image.Resampling.LANCZOS).save(f'{folder}/ic_launcher.png')
+            im.resize(({'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}[density],)*2,Image.Resampling.LANCZOS).save(f'{folder}/ic_launcher_round.png')
+          for f in ('app_mojo/src/main/res/mipmap-anydpi-v26/ic_launcher.xml','app_mojo/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml'):
+            if os.path.exists(f): os.remove(f)
+          PY
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
