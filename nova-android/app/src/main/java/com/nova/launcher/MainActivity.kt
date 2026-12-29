@@ -111,20 +111,33 @@ class MainActivity : Activity() {
         gap(main, 12)
 
         val play = Button(this).apply {
-            text = "PLAY  —  ENGINE NOT CONNECTED"
+            text = "OPEN AMETHYST JAVA ENGINE"
             isAllCaps = false
             textSize = 13f
             setTextColor(0xFFFFFFFF.toInt())
             background = rounded(0xFF6742C5.toInt(), 14)
-            setOnClickListener {
-                Toast.makeText(this@MainActivity,
-                    "NOVA UI and local profile are ready. Minecraft runtime/game files are not connected, so Play is not available yet.",
-                    Toast.LENGTH_LONG).show()
-            }
+            setOnClickListener { openAmethystEngine() }
         }
         main.addView(play, LinearLayout.LayoutParams(-1, dp(48)))
         root.addView(main, LinearLayout.LayoutParams(0, -1, 1f))
         setContentView(root)
+    }
+
+    private fun openAmethystEngine() {
+        val packages = listOf("org.angelauramc.amethyst", "org.angelauramc.amethyst.debug")
+        val launchIntent = packages.firstNotNullOfOrNull { packageName ->
+            packageManager.getLaunchIntentForPackage(packageName)
+        }
+        if (launchIntent != null) {
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(launchIntent)
+        } else {
+            AlertDialog.Builder(this)
+                .setTitle("Amethyst engine not installed")
+                .setMessage("NOVA ka engine bridge ready hai, lekin Amethyst Android app is device par installed nahi hai. Abhi NOVA ke andar engine embedded nahi hai; yeh button installed Amethyst ko open karta hai.")
+                .setPositiveButton("OK", null)
+                .show()
+        }
     }
 
     private fun getSavedProfile(): String =
