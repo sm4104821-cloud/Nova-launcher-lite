@@ -1,0 +1,43 @@
+name: NOVA independent Android prototype
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/login-system]
+    paths:
+      - "nova-android/**"
+      - ".github/workflows/nova-independent-android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout NOVA source
+        uses: actions/checkout@v4
+        with:
+          ref: feature/login-system
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build independent NOVA APK
+        run: gradle -p nova-android --no-daemon assembleDebug
+
+      - name: Upload prototype APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-independent-prototype-debug
+          path: nova-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
