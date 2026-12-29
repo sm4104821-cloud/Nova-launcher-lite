@@ -3,6 +3,7 @@ package com.nova.launcher
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Typeface
+import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
@@ -22,6 +23,7 @@ class MainActivity : Activity() {
     private lateinit var profileValue: TextView
     private lateinit var versionValue: TextView
     private var selectedVersion = "1.21.1"
+    private val folderPickerRequest = 4102
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -153,12 +155,63 @@ class MainActivity : Activity() {
     }
 
     private fun openSection(section: String) {
-        val message = when (section) {
-            "VERSIONS" -> "Version picker is available on the home screen. Downloads are not connected."
-            "MODS" -> "Mod management is not implemented yet. Fabric/Forge support is pending."
-            else -> "Settings and runtime configuration are still under development."
+        when (section) {
+            "HOME" -> Toast.makeText(this, "Home", Toast.LENGTH_SHORT).show()
+            "VERSIONS" -> chooseVersion()
+            "MODS" -> chooseModsFolder()
+            "SETTINGS" -> chooseMemory()
         }
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    private fun chooseMemory() {
+        val choices = arrayOf("512 MB", "768 MB", "1024 MB", "1536 MB", "2048 MB", "3072 MB")
+        val values = intArrayOf(512, 768, 1024, 1536, 2048, 3072)
+        val saved = getPreferences(0).getInt("memory_mb", 1024)
+        val selected = values.indexOf(saved).coerceAtLeast(2)
+        AlertDialog.Builder(this)
+            .setTitle("Memory allocation")
+            .setMessage("Choose the maximum memory NOVA may request. Actual available memory depends on your device and Android.")
+            .setSingleChoiceItems(choices, selected) { dialog, which ->
+                getPreferences(0).edit().putInt("memory_mb", values[which]).apply()
+                dialog.dismiss()
+                Toast.makeText(this, "Memory preference saved: ${values[which]} MB", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("CLOSE", null)
+            .show()
+    }
+
+    private fun chooseModsFolder() {
+        val saved = getPreferences(0).getString("mods_folder", null)
+        val message = if (saved == null) {
+            "Choose the folder where you keep Java mod files. Folder selection is saved locally; loading mods requires the Minecraft runtime and loader integration."
+        } else {
+            "Selected folder:\\n$saved\\n\\nYou can choose a different folder. Mod loading is not connected yet."
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Mods directory")
+            .setMessage(message)
+            .setPositiveButton("CHOOSE FOLDER") { _, _ ->
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                )
+                startActivityForResult(intent, folderPickerRequest)
+            }
+            .setNegativeButton("CLOSE", null)
+            .show()
+    }
+
+    @Deprecated("Deprecated for broad Android compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == folderPickerRequest && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            contentResolver.takePersistableUriPermission(uri, flags)
+            getPreferences(0).edit().putString("mods_folder", uri.toString()).apply()
+            Toast.makeText(this, "Mods folder saved", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun card(title: String, value: String, note: String): LinearLayout =
