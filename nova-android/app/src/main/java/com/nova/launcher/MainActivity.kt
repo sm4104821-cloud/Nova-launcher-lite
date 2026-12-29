@@ -18,6 +18,7 @@ import android.os.Looper
 import org.json.JSONObject
 import java.net.URL
 import java.net.HttpURLConnection
+import java.io.File
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
@@ -165,9 +166,14 @@ class MainActivity : Activity() {
                 connection.disconnect()
                 val versionsArray = JSONObject(json).getJSONArray("versions")
                 val ids = ArrayList<String>()
+                val metadataUrls = HashMap<String, String>()
                 for (i in 0 until versionsArray.length()) {
                     val item = versionsArray.getJSONObject(i)
-                    if (item.optString("type") == "release") ids.add(item.getString("id"))
+                    if (item.optString("type") == "release") {
+                        val id = item.getString("id")
+                        ids.add(id)
+                        metadataUrls[id] = item.getString("url")
+                    }
                     if (ids.size >= 80) break
                 }
                 mainHandler.post {
@@ -182,13 +188,48 @@ class MainActivity : Activity() {
                             getPreferences(0).edit().putString("version", selectedVersion).apply()
                             versionValue.text = selectedVersion
                             dialog.dismiss()
-                            Toast.makeText(this, "Selected $selectedVersion. Metadata download is next.", Toast.LENGTH_SHORT).show()
+                            downloadVersionMetadata(selectedVersion, metadataUrls[selectedVersion])
                         }.setNegativeButton("CLOSE", null).show()
                 }
             } catch (error: Exception) {
                 mainHandler.post {
                     if (!isFinishing && !isDestroyed) {
                         Toast.makeText(this, "Could not load official version list: " + (error.message ?: "network error"), Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun downloadVersionMetadata(version: String, metadataUrl: String?) {
+        if (metadataUrl.isNullOrBlank()) {
+            Toast.makeText(this, "Version metadata URL missing.", Toast.LENGTH_LONG).show()
+            return
+        }
+        Toast.makeText(this, "Downloading $version metadata…", Toast.LENGTH_SHORT).show()
+        networkExecutor.execute {
+            try {
+                val connection = (URL(metadataUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 15000
+                    readTimeout = 20000
+                    requestMethod = "GET"
+                    setRequestProperty("User-Agent", "NOVA-Launcher/0.1")
+                }
+                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                connection.disconnect()
+                val metadata = JSONObject(body)
+                require(metadata.optString("id") == version) { "Version metadata ID mismatch" }
+                val directory = File(filesDir, "minecraft/versions/$version").apply { mkdirs() }
+                File(directory, "$version.json").writeText(body)
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed) {
+                        Toast.makeText(this, "$version metadata saved. Game files and Java runtime are still required.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed) {
+                        Toast.makeText(this, "Metadata download failed: " + (error.message ?: "network error"), Toast.LENGTH_LONG).show()
                     }
                 }
             }
