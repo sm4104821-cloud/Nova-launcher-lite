@@ -1,12 +1,14 @@
 package com.nova.launcher
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -17,6 +19,9 @@ class MainActivity : Activity() {
     private val muted = 0xFFAAA4BD.toInt()
     private val purple = 0xFF9B72FF.toInt()
     private val cyan = 0xFF63E6E2.toInt()
+    private lateinit var profileValue: TextView
+    private lateinit var versionValue: TextView
+    private var selectedVersion = "1.21.1"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,13 +29,12 @@ class MainActivity : Activity() {
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         )
-
+        selectedVersion = getPreferences(0).getString("version", "1.21.1") ?: "1.21.1"
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(bg)
             setPadding(dp(18), dp(14), dp(18), dp(14))
         }
-
         val sidebar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.TOP
@@ -39,11 +43,18 @@ class MainActivity : Activity() {
         }
         sidebar.addView(label("NOVA", 27f, purple, true))
         sidebar.addView(label("LAUNCHER LITE", 10f, muted, true))
-        gap(sidebar, 28)
-        listOf("HOME", "VERSIONS", "MODS", "SETTINGS").forEachIndexed { i, item ->
-            val t = label(item, 12f, if (i == 0) cyan else muted, true)
-            t.setPadding(dp(4), dp(10), dp(4), dp(10))
-            sidebar.addView(t)
+        gap(sidebar, 25)
+        listOf("HOME", "VERSIONS", "MODS", "SETTINGS").forEach { item ->
+            val b = Button(this).apply {
+                text = item
+                isAllCaps = false
+                textSize = 11f
+                setTextColor(if (item == "HOME") cyan else muted)
+                background = rounded(0xFF211D32.toInt(), 10)
+                setOnClickListener { openSection(item) }
+            }
+            val p = LinearLayout.LayoutParams(-1, dp(40)).apply { bottomMargin = dp(8) }
+            sidebar.addView(b, p)
         }
         sidebar.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
         sidebar.addView(label("INDEPENDENT BUILD", 9f, muted, true))
@@ -53,10 +64,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(5), dp(4), dp(2))
         }
-        val top = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         heading.addView(label("WELCOME BACK", 11f, muted, true))
         heading.addView(label("Ready for your next world?", 23f, 0xFFFFFFFF.toInt(), true))
@@ -69,10 +77,9 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(22), dp(16), dp(22), dp(16))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFF282044.toInt(), 0xFF17172B.toInt(), 0xFF10232B.toInt())
-            ).apply { cornerRadius = dp(22).toFloat() }
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFF282044.toInt(), 0xFF17172B.toInt(), 0xFF10232B.toInt()))
+                .apply { cornerRadius = dp(22).toFloat() }
         }
         hero.addView(label("NOVA  /  JAVA EDITION", 11f, cyan, true))
         hero.addView(label("Your game.\nYour way.", 29f, 0xFFFFFFFF.toInt(), true))
@@ -81,11 +88,14 @@ class MainActivity : Activity() {
         gap(main, 12)
 
         val lower = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val version = card("GAME VERSION", "1.21.x", "Version selection UI preview")
+        val version = card("GAME VERSION", selectedVersion, "Tap to choose a profile version")
+        versionValue = version.getChildAt(1) as TextView
+        version.setOnClickListener { chooseVersion() }
         lower.addView(version, LinearLayout.LayoutParams(0, -1, 1f))
-        val account = card("PLAYER PROFILE", "Offline profile", "Local account setup is next")
-        val lp = LinearLayout.LayoutParams(0, -1, 1f).apply { leftMargin = dp(12) }
-        lower.addView(account, lp)
+        val account = card("PLAYER PROFILE", getSavedProfile(), "Tap to edit local username")
+        profileValue = account.getChildAt(1) as TextView
+        account.setOnClickListener { editProfile() }
+        lower.addView(account, LinearLayout.LayoutParams(0, -1, 1f).apply { leftMargin = dp(12) })
         main.addView(lower, LinearLayout.LayoutParams(-1, 0, 0.85f))
         gap(main, 12)
 
@@ -96,7 +106,9 @@ class MainActivity : Activity() {
             setTextColor(0xFFFFFFFF.toInt())
             background = rounded(0xFF6742C5.toInt(), 14)
             setOnClickListener {
-                Toast.makeText(this@MainActivity, "Java runtime and game files are not connected yet.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@MainActivity,
+                    "NOVA UI and local profile are ready. Minecraft runtime/game files are not connected, so Play is not available yet.",
+                    Toast.LENGTH_LONG).show()
             }
         }
         main.addView(play, LinearLayout.LayoutParams(-1, dp(48)))
@@ -104,8 +116,53 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
-    private fun card(title: String, value: String, note: String): LinearLayout {
-        return LinearLayout(this).apply {
+    private fun getSavedProfile(): String =
+        getPreferences(0).getString("profile", "NOVA_Player") ?: "NOVA_Player"
+
+    private fun editProfile() {
+        val input = EditText(this).apply {
+            setText(getSavedProfile())
+            setSingleLine(true)
+            hint = "Minecraft username"
+        }
+        AlertDialog.Builder(this).setTitle("Local player profile")
+            .setMessage("This saves a local profile name only. It does not authenticate online-mode servers.")
+            .setView(input)
+            .setNegativeButton("CANCEL", null)
+            .setPositiveButton("SAVE") { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.matches(Regex("[A-Za-z0-9_]{3,16}"))) {
+                    getPreferences(0).edit().putString("profile", name).apply()
+                    profileValue.text = name
+                } else {
+                    Toast.makeText(this, "Use 3–16 letters, numbers or underscore.", Toast.LENGTH_LONG).show()
+                }
+            }.show()
+    }
+
+    private fun chooseVersion() {
+        val versions = arrayOf("1.21.1", "1.20.1", "1.19.4", "1.18.2")
+        AlertDialog.Builder(this).setTitle("Choose version (UI preview)")
+            .setSingleChoiceItems(versions, versions.indexOf(selectedVersion).coerceAtLeast(0)) { dialog, which ->
+                selectedVersion = versions[which]
+                getPreferences(0).edit().putString("version", selectedVersion).apply()
+                versionValue.text = selectedVersion
+                dialog.dismiss()
+                Toast.makeText(this, "Saved selection. Game files are not downloaded yet.", Toast.LENGTH_SHORT).show()
+            }.setNegativeButton("CLOSE", null).show()
+    }
+
+    private fun openSection(section: String) {
+        val message = when (section) {
+            "VERSIONS" -> "Version picker is available on the home screen. Downloads are not connected."
+            "MODS" -> "Mod management is not implemented yet. Fabric/Forge support is pending."
+            else -> "Settings and runtime configuration are still under development."
+        }
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    private fun card(title: String, value: String, note: String): LinearLayout =
+        LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(14), dp(12), dp(10))
             background = rounded(panel, 16)
@@ -113,7 +170,6 @@ class MainActivity : Activity() {
             addView(label(value, 19f, 0xFFFFFFFF.toInt(), true))
             addView(label(note, 10f, muted, false))
         }
-    }
 
     private fun label(value: String, size: Float, color: Int, bold: Boolean): TextView =
         TextView(this).apply {
