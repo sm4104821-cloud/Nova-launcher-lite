@@ -13,6 +13,12 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.os.Handler
+import android.os.Looper
+import org.json.JSONObject
+import java.net.URL
+import java.net.HttpURLConnection
+import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private val bg = 0xFF0B0A14.toInt()
@@ -24,6 +30,8 @@ class MainActivity : Activity() {
     private lateinit var versionValue: TextView
     private var selectedVersion = "1.21.1"
     private val folderPickerRequest = 4102
+    private val networkExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -143,15 +151,48 @@ class MainActivity : Activity() {
     }
 
     private fun chooseVersion() {
-        val versions = arrayOf("1.21.1", "1.20.1", "1.19.4", "1.18.2")
-        AlertDialog.Builder(this).setTitle("Choose version (UI preview)")
-            .setSingleChoiceItems(versions, versions.indexOf(selectedVersion).coerceAtLeast(0)) { dialog, which ->
-                selectedVersion = versions[which]
-                getPreferences(0).edit().putString("version", selectedVersion).apply()
-                versionValue.text = selectedVersion
-                dialog.dismiss()
-                Toast.makeText(this, "Saved selection. Game files are not downloaded yet.", Toast.LENGTH_SHORT).show()
-            }.setNegativeButton("CLOSE", null).show()
+        Toast.makeText(this, "Fetching official Minecraft version list…", Toast.LENGTH_SHORT).show()
+        networkExecutor.execute {
+            try {
+                val connection = (URL("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json")
+                    .openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 12000
+                    readTimeout = 12000
+                    requestMethod = "GET"
+                    setRequestProperty("User-Agent", "NOVA-Launcher/0.1")
+                }
+                val json = connection.inputStream.bufferedReader().use { it.readText() }
+                connection.disconnect()
+                val versionsArray = JSONObject(json).getJSONArray("versions")
+                val ids = ArrayList<String>()
+                for (i in 0 until versionsArray.length()) {
+                    val item = versionsArray.getJSONObject(i)
+                    if (item.optString("type") == "release") ids.add(item.getString("id"))
+                    if (ids.size >= 80) break
+                }
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    if (ids.isEmpty()) {
+                        Toast.makeText(this, "No release versions were returned.", Toast.LENGTH_LONG).show()
+                        return@post
+                    }
+                    AlertDialog.Builder(this).setTitle("Official Minecraft releases")
+                        .setSingleChoiceItems(ids.toTypedArray(), ids.indexOf(selectedVersion)) { dialog, which ->
+                            selectedVersion = ids[which]
+                            getPreferences(0).edit().putString("version", selectedVersion).apply()
+                            versionValue.text = selectedVersion
+                            dialog.dismiss()
+                            Toast.makeText(this, "Selected $selectedVersion. Metadata download is next.", Toast.LENGTH_SHORT).show()
+                        }.setNegativeButton("CLOSE", null).show()
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed) {
+                        Toast.makeText(this, "Could not load official version list: " + (error.message ?: "network error"), Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
     }
 
     private fun openSection(section: String) {
